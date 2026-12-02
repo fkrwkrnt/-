@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>우리끼리 테니스 리그</title>
+<title>우리끼리 운동 기록</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -135,17 +135,61 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .radio-row small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
 .player-row{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;cursor:pointer;width:100%;text-align:left}
 .player-row .r{font-size:12px;color:var(--muted)}
+[hidden]{display:none!important}
+/* sport menu + running */
+nav.sports{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+nav.sports button{min-height:58px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:14px;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-weight:900;font-size:17px}
+nav.sports button.on{background:var(--ball);border-color:var(--ball);color:var(--ball-ink)}
+.run-hero{background:linear-gradient(160deg,#1d3a28,#132119 70%);border:1px solid var(--court);border-radius:16px;padding:18px}
+.run-hero-top{font-size:13px;color:#9fe0b9;font-weight:700;margin-bottom:12px}
+.run-hero-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.run-hero-grid>div{display:flex;flex-direction:column;gap:2px}
+.run-hero-grid .v{font-size:28px;font-weight:700;font-family:"Space Grotesk","Noto Sans KR",sans-serif}
+.run-hero-grid .v small{font-size:14px;margin-left:1px}
+.run-hero-grid .k{font-size:11px;color:var(--muted)}
+.run-hero-foot{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+.run-hero-foot b{color:var(--text)}
+.run-row{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.run-row-top{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+.run-row-main{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px}
+.run-row-main b{font-size:17px}
+.month-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.month-nav b{font-size:16px}
+.month-nav .btn{min-width:44px;min-height:40px;font-size:18px}
+.chart-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px}
+.chart-head b{font-size:15px}
+.chart-body svg{display:block}
+.dur-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dur-grid label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.dur-grid .inp{text-align:center;font-size:18px;padding:9px 4px}
+.sport-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sport-pick button{min-height:64px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.sport-pick button small{font-size:12px;font-weight:500;color:var(--muted)}
+.sport-pick button.on{border-color:var(--ball);background:rgba(216,242,74,.1)}
+.sport-pick button.on small{color:var(--ball)}
 h2.sec{font-size:15px;font-weight:900;margin:22px 0 10px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="eyebrow">TENNIS LEAGUE</div>
-    <h1>우리끼리 테니스 리그</h1>
-    <p class="sub">경기가 끝나면 결과를 올리세요. 운영자가 확정하면 순위에 반영됩니다.</p>
+    <div class="eyebrow">OUR SPORTS CLUB</div>
+    <h1>우리끼리 운동 기록</h1>
+    <p class="sub" id="sub"></p>
     <div id="meChip"></div>
   </header>
+
+  <nav class="sports" id="sports" aria-label="운동 메뉴">
+    <button data-sport="tennis"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8"/></svg>테니스</button>
+    <button data-sport="running"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="14" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v4M6 12l3-4h5l2 3 3 1M11 15l1-5"/></svg>런닝</button>
+  </nav>
+
+  <nav class="tabs" id="rtabs" hidden>
+    <button data-rtab="mine">내 기록</button>
+    <button data-rtab="charts">차트</button>
+    <button data-rtab="rank">랭킹</button>
+  </nav>
 
   <nav class="tabs" id="tabs">
     <button data-tab="rank" class="on">순위</button>
@@ -173,7 +217,8 @@ const S = {
   players:{}, matches:[], confirmed:[],
   settings:{ rankingMode:'winrate', minGames:0 },
   loaded:false, loadErr:false,
-  tab:'rank', rankType:'singles', matchView:'pending', pendingRender:false
+  tab:'rank', rankType:'singles', matchView:'pending', pendingRender:false,
+  sport:'tennis', runs:[], runTab:'mine', runRankBy:'dist', runMonth:''
 };
 const ELO_START = 1500, ELO_K = 32;
 const store = {
@@ -206,13 +251,15 @@ async function rpc(fn, args){
 }
 async function load(){
   try{
-    const [p, m, s] = await Promise.all([
-      S.sb.from('v_players').select('id,name,guest'),
+    const [p, rn, m, s] = await Promise.all([
+      S.sb.from('v_players').select('id,name,guest,sports'),
+      S.sb.from('runs').select('*').order('run_date', {ascending:false}).limit(5000),
       S.sb.from('matches').select('*').order('created_at', {ascending:false}).limit(5000),
       S.sb.from('v_settings').select('*').maybeSingle()
     ]);
-    if(p.error || m.error) throw (p.error || m.error);
-    S.players = {}; for(const r of p.data) S.players[r.id] = r;
+    if(p.error || m.error || rn.error) throw (p.error || m.error || rn.error);
+    S.players = {}; for(const r of p.data){ if(!Array.isArray(r.sports)) r.sports = ['tennis']; S.players[r.id] = r; }
+    S.runs = rn.data.map(r => ({ id:r.id, playerId:r.player_id, date:r.run_date, km:+r.distance_km, sec:+r.duration_sec, memo:r.memo||'', createdAt:Date.parse(r.created_at)||0 })).filter(r=>r.km>0&&r.sec>0);
     const rows = m.data.map(r => ({ id:r.id, type:r.type, a:r.a, b:r.b, sets:r.sets, winner:r.winner,
       date:r.played_on, createdAt:Date.parse(r.created_at)||0, reportedBy:r.reported_by, status:r.status }));
     S.matches = rows.filter(r=>r.status==='pending');
@@ -262,11 +309,20 @@ function render(){
   const main = $('#main');
   if(!S.sb){ main.innerHTML = `<div class="empty">사이트 설정이 아직 안 됐어요.<br>config.js에 Supabase 주소와 키를 넣어 주세요.</div>`; return; }
   if(!S.loaded){ main.innerHTML = `<div class="empty">${S.loadErr ? '리그 데이터를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.' : '리그 데이터를 불러오는 중…'}</div>`; return; }
-  const html = { rank:viewRank, matches:viewMatches, players:viewPlayers, admin:viewAdmin }[S.tab]();
+  const html = S.sport==='running'
+    ? { mine:viewRunMine, charts:viewRunCharts, rank:viewRunRank }[S.runTab]()
+    : { rank:viewRank, matches:viewMatches, players:viewPlayers, admin:viewAdmin }[S.tab]();
   main.innerHTML = (S.loadErr ? `<div class="notice" style="margin-bottom:12px">연결이 불안정해 화면이 최신이 아닐 수 있어요.</div>` : '') + html;
+  afterRenderCharts();
 }
 function renderChrome(){
   if(S.tab==='admin' && !isAdmin()) S.tab='rank';
+  const run = S.sport==='running';
+  document.querySelectorAll('#sports button').forEach(b=>{ const on = b.dataset.sport===S.sport; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('#tabs').hidden = run; $('#rtabs').hidden = !run;
+  document.querySelectorAll('#rtabs button').forEach(b=>b.classList.toggle('on', b.dataset.rtab===S.runTab));
+  $('#sub').textContent = run ? '달린 거리와 시간을 남기면 페이스와 순위가 자동으로 정리돼요.' : '경기가 끝나면 결과를 올리세요. 운영자가 확정하면 순위에 반영됩니다.';
+  $('#fab').textContent = run ? '+ 런닝 기록' : '+ 결과 입력';
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===S.tab));
   const pend = S.matches.filter(validMatch).length;
   document.querySelector('#tabs [data-tab="matches"]').innerHTML = '경기' + (pend? `<span class="badge num">${pend}</span>`:'');
@@ -274,11 +330,11 @@ function renderChrome(){
   ab.innerHTML = '운영' + (pend && isAdmin() ? `<span class="badge num">${pend}</span>`:'');
   $('#adminLink').textContent = isAdmin() ? '운영자 로그아웃' : '운영자 로그인';
   $('#adminLink').dataset.act = isAdmin() ? 'adminLogout' : 'adminLogin';
-  $('#fab').hidden = !(S.loaded && S.me);
+  $('#fab').hidden = !(S.loaded && S.me && (run ? meIn('running') : meIn('tennis')));
   const chip = $('#meChip');
   if(!S.sb){ chip.innerHTML=''; return; }
   chip.innerHTML = S.me
-    ? `<span class="me-chip">🎾 <b>${esc(S.me.name)}</b> 님으로 참가 중${isAdmin()?' · 운영자':''} · <button data-act="logout" style="text-decoration:underline;color:var(--muted)">로그아웃</button></span>`
+    ? `<span class="me-chip"><b>${esc(S.me.name)}</b> 님으로 참가 중${isAdmin()?' · 운영자':''} · <button data-act="logout" style="text-decoration:underline;color:var(--muted)">로그아웃</button></span>`
     : `<span style="display:inline-flex;gap:8px;margin-top:12px"><button class="btn primary sm" data-act="auth" data-mode="join">처음 참가</button><button class="btn sm" data-act="auth" data-mode="login">로그인</button></span>`;
 }
 
@@ -337,9 +393,10 @@ function viewMatches(){
 }
 
 function viewPlayers(){
-  const ids = Object.keys(S.players).sort((a,b)=>pname(a).localeCompare(pname(b),'ko'));
+  const ids = Object.keys(S.players).filter(id=>inSport(id,'tennis')).sort((a,b)=>pname(a).localeCompare(pname(b),'ko'));
   const st = {}; for(const t of ['singles','doubles']) for(const r of computeStats(t)) (st[r.id] ||= {})[t]=r;
   let h = '';
+  if(S.me && !meIn('tennis')) h += `<div class="card" style="margin-bottom:14px"><b>테니스에도 참가할까요?</b><p class="hint" style="margin:6px 0 12px">지금은 런닝에만 참가 중이에요.</p><button class="btn primary" data-act="addSport" data-sport="tennis">테니스 참가하기</button></div>`;
   if(!S.me) h += `<div class="card" style="margin-bottom:14px"><b>리그에 참가하기</b><p class="hint" style="margin:6px 0 12px">이름과 숫자 PIN만 정하면 바로 참가할 수 있어요.</p>
       <div style="display:flex;gap:8px"><button class="btn primary" data-act="auth" data-mode="join">처음 참가</button><button class="btn" data-act="auth" data-mode="login">로그인</button></div></div>`;
   if(!ids.length) return h + `<div class="empty">아직 참가한 선수가 없어요.</div>`;
@@ -381,6 +438,334 @@ function viewAdmin(){
     <p class="hint" style="margin-top:8px">PIN을 잊은 선수는 ‘선수’ 탭에서 이름을 누르면 PIN을 다시 정해 줄 수 있어요.</p></div>`;
 }
 
+/* ===================== running: data helpers ===================== */
+const RUN_COLORS = ['#6fb3ff','#f0a35a','#c49bff','#5fd4c4','#ff8fb1','#b0c4ff','#ffd08a'];
+const ME_COLOR = '#d8f24a';
+const ymOf = d => (d||'').slice(0,7);
+const ymLabel = ym => { const [y,m] = ym.split('-'); return `${+m}월`; };
+const ymFull = ym => { const [y,m] = ym.split('-'); return `${y}년 ${+m}월`; };
+const ymShift = (ym, n) => { let [y,m] = ym.split('-').map(Number); m += n; while(m<1){m+=12;y--;} while(m>12){m-=12;y++;} return `${y}-${String(m).padStart(2,'0')}`; };
+const daysIn = ym => { const [y,m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
+const fmtKm = k => (Math.round(k*10)/10).toFixed(1);
+const fmtDur = s => { s=Math.round(s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return h ? `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}` : `${m}:${String(x).padStart(2,'0')}`; };
+const fmtPace = spk => { if(!isFinite(spk)||spk<=0) return '–'; const p=Math.round(spk); return `${Math.floor(p/60)}'${String(p%60).padStart(2,'0')}"`; };
+const runsOf = id => S.runs.filter(r=>r.playerId===id);
+const inSport = (id, sp) => { const p = S.players[id]; return !!p && Array.isArray(p.sports) && p.sports.includes(sp); };
+const meIn = sp => !!S.me && inSport(myId(), sp);
+const dowMon = (ym, d) => { const [y,m] = ym.split('-').map(Number); return (new Date(y, m-1, d).getDay() + 6) % 7; };
+const weekday = s => '일월화수목금토'[new Date(s+'T00:00:00').getDay()];
+const svgEsc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ease = x => 1 - Math.pow(1 - x, 3);
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const FONT = `font-family="Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif"`;
+const niceMax = v => { if(v<=0) return 8; const steps=[4,8,12,20,40,60,80,100,120,160,200,240,300,400,600,800,1000]; for(const s of steps) if(v<=s) return s; return Math.ceil(v/400)*400; };
+
+/* ===================== running: views ===================== */
+function runJoinCard(){
+  if(!S.me) return `<div class="card"><b>런닝 기록 시작하기</b><p class="hint" style="margin:6px 0 12px">이름과 숫자 PIN만 정하면 바로 기록할 수 있어요.</p>
+    <div style="display:flex;gap:8px"><button class="btn primary" data-act="auth" data-mode="join">처음 참가</button><button class="btn" data-act="auth" data-mode="login">로그인</button></div></div>`;
+  return `<div class="card"><b>런닝에도 참가할까요?</b><p class="hint" style="margin:6px 0 12px">지금은 테니스에만 참가 중이에요. 같은 계정으로 런닝 기록을 남길 수 있어요.</p>
+    <button class="btn primary" data-act="addSport" data-sport="running">런닝 참가하기</button></div>`;
+}
+
+function viewRunMine(){
+  if(!meIn('running')) return runJoinCard();
+  const mine = runsOf(myId()).slice().sort((a,b)=> b.date.localeCompare(a.date) || b.createdAt-a.createdAt);
+  const ym = ymOf(today());
+  const month = mine.filter(r=>ymOf(r.date)===ym);
+  const mKm = month.reduce((t,r)=>t+r.km,0), mSec = month.reduce((t,r)=>t+r.sec,0);
+  const aKm = mine.reduce((t,r)=>t+r.km,0);
+  const longest = mine.reduce((b,r)=> !b || r.km>b.km ? r : b, null);
+  const fastest = mine.filter(r=>r.km>=3).reduce((b,r)=> !b || r.sec/r.km < b.sec/b.km ? r : b, null);
+  let h = `<section class="run-hero">
+      <div class="run-hero-top">${ymLabel(ym)} 기록</div>
+      <div class="run-hero-grid">
+        <div><span class="v num" style="color:var(--ball)">${month.length}<small>회</small></span><span class="k">달린 횟수</span></div>
+        <div><span class="v num">${fmtKm(mKm)}<small>km</small></span><span class="k">누적 거리</span></div>
+        <div><span class="v num">${fmtPace(mKm? mSec/mKm : NaN)}</span><span class="k">평균 페이스</span></div>
+      </div>
+      <div class="run-hero-foot">전체 누적 <b class="num">${mine.length}회 · ${fmtKm(aKm)} km</b></div>
+    </section>`;
+  if(mine.length){
+    h += `<div class="grid2" style="margin-top:10px">
+      <div class="stat" style="text-align:left"><div class="k">가장 긴 거리</div><div class="v num">${fmtKm(longest.km)}km</div><div class="k">${fmtDate(longest.date)}</div></div>
+      <div class="stat" style="text-align:left"><div class="k">가장 빠른 페이스 (3km 이상)</div><div class="v num">${fastest?fmtPace(fastest.sec/fastest.km):'–'}</div><div class="k">${fastest?fmtDate(fastest.date):'3km 이상 기록 없음'}</div></div>
+    </div>`;
+  }
+  h += `<h2 class="sec">최근 기록</h2>`;
+  if(!mine.length) return h + `<div class="empty">아직 기록이 없어요.<br>오른쪽 아래 ‘+ 런닝 기록’으로 첫 기록을 남겨 보세요.</div>`;
+  h += `<div class="stack">${mine.slice(0,30).map(r=>runRow(r,false)).join('')}</div>`;
+  return h;
+}
+function runRow(r, showName){
+  const canDel = (r.playerId===myId() && S.me) || isAdmin();
+  return `<div class="run-row">
+    <div class="run-row-top"><span>${showName?`<b style="color:var(--text)">${esc(pname(r.playerId))}</b> · `:''}${fmtDate(r.date)} (${weekday(r.date)})</span><span class="num">페이스 ${fmtPace(r.sec/r.km)}</span></div>
+    <div class="run-row-main"><b class="num">${fmtKm(r.km)}km · ${fmtDur(r.sec)}</b>${r.memo?`<span class="hint">${esc(r.memo)}</span>`:''}</div>
+    ${canDel?`<div class="match-actions" style="margin-top:6px"><button class="btn sm danger" data-act="delRun" data-id="${esc(r.id)}">삭제</button></div>`:''}
+  </div>`;
+}
+
+function monthNav(){
+  const ym = S.runMonth, cur = ymOf(today());
+  return `<div class="month-nav"><button class="btn sm" data-act="runMonth" data-d="-1" aria-label="이전 달">‹</button><b>${ymFull(ym)}</b><button class="btn sm" data-act="runMonth" data-d="1" aria-label="다음 달" ${ym>=cur?'disabled':''}>›</button></div>`;
+}
+
+function viewRunCharts(){
+  const cards = [
+    ['race','회원 거리 레이스','날짜별 누적 km'],
+    ['cal','달린 날','내 기록'],
+    ['pace','페이스 변화','최근 10회 · 위로 갈수록 빠름'],
+    ['months','월별 거리','내 최근 6개월']
+  ];
+  let h = monthNav() + `<div style="display:flex;justify-content:flex-end;margin:-4px 0 10px"><button class="btn sm" data-act="replay">↻ 다시 보기</button></div>`;
+  h += cards.map(([k,t,sub])=>`<section class="chart-card">
+      <div class="chart-head"><div><b>${t}</b><div class="hint">${sub}</div></div><button class="btn sm" data-act="saveChart" data-chart="${k}">이미지로 저장</button></div>
+      <div id="ch-${k}" class="chart-body"></div></section>`).join('');
+  return h;
+}
+
+function viewRunRank(){
+  const ym = S.runMonth;
+  const ids = Object.keys(S.players).filter(id=>inSport(id,'running'));
+  const rows = ids.map(id=>{ const rs = runsOf(id).filter(r=>ymOf(r.date)===ym); return { id, n:rs.length, km:rs.reduce((t,r)=>t+r.km,0) }; })
+    .filter(r=>r.n>0)
+    .sort((a,b)=> S.runRankBy==='dist' ? (b.km-a.km || b.n-a.n) : (b.n-a.n || b.km-a.km));
+  let h = monthNav() + `<div class="row-between"><div class="seg">${segBtn('runRankBy','dist','거리')}${segBtn('runRankBy','count','횟수')}</div><span class="hint">${ids.length}명 참가 중</span></div>`;
+  if(!rows.length) h += `<div class="empty">${ymLabel(ym)}에는 아직 기록이 없어요.</div>`;
+  else h += `<div class="rank-list">${rows.map((r,i)=>`<div class="rank ${i<3?'top'+(i+1):''}" style="cursor:default">
+      <div class="pos num">${i+1}</div>
+      <div><div class="name">${esc(pname(r.id))}${r.id===myId()?' <span class="tag">나</span>':''}</div><div class="meta num">${S.runRankBy==='dist'?`${r.n}회 달림`:`${fmtKm(r.km)}km`}</div></div>
+      <div class="metric"><div class="big num">${S.runRankBy==='dist'?fmtKm(r.km)+'<small style="font-size:13px">km</small>':r.n+'<small style="font-size:13px">회</small>'}</div></div></div>`).join('')}</div>`;
+  const recent = S.runs.filter(r=>inSport(r.playerId,'running') || S.players[r.playerId]).slice().sort((a,b)=> b.date.localeCompare(a.date) || b.createdAt-a.createdAt).slice(0,20);
+  if(recent.length) h += `<h2 class="sec">최근 회원 기록</h2><div class="stack">${recent.map(r=>runRow(r,true)).join('')}</div>`;
+  return h;
+}
+
+/* ===================== running: charts (SVG strings) ===================== */
+function chartRace(t, ym){
+  ym = ym || S.runMonth;
+  const nDays = daysIn(ym), cur = ymOf(today());
+  const lastDay = ym===cur ? +today().slice(8,10) : nDays;
+  const ids = Object.keys(S.players).filter(id=>inSport(id,'running'));
+  let people = ids.map(id=>{
+    const byDay = {}; for(const r of runsOf(id)) if(ymOf(r.date)===ym){ const d=+r.date.slice(8,10); byDay[d]=(byDay[d]||0)+r.km; }
+    const total = Object.values(byDay).reduce((a,b)=>a+b,0);
+    return { id, byDay, total };
+  }).filter(p=>p.total>0).sort((a,b)=>b.total-a.total);
+  const W=340, L=30, R=8, T=30, CH=150;
+  if(!people.length) return { svg: emptySvg(`${ymLabel(ym)}에 달린 기록이 없어요`), h:120 };
+  const hidden = Math.max(0, people.length-6);
+  const shownP = people.slice(0,6);
+  if(S.me && !shownP.find(p=>p.id===myId())){ const meP = people.find(p=>p.id===myId()); if(meP){ shownP[5]=meP; } }
+  let ci = 0; shownP.forEach(p=>{ p.color = p.id===myId() ? ME_COLOR : RUN_COLORS[ci++ % RUN_COLORS.length]; });
+  const yMax = niceMax(people[0].total);
+  const X = d => L + (d-1) * ((W-L-R)/Math.max(1,nDays-1)), Y = km => T + CH - km/yMax*CH;
+  const D = 1 + ease(t) * (lastDay-1);
+  let grid = '';
+  for(let i=0;i<=4;i++){ const v=yMax*i/4, y=Y(v); grid += `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="${i?'#203427':'#2a4033'}"/><text x="${L-5}" y="${y+3.5}" fill="#8fa597" font-size="10" text-anchor="end">${Math.round(v)}</text>`; }
+  const ticks = [1, Math.ceil(nDays/2), nDays].map(d=>`<text x="${X(d)}" y="${T+CH+15}" fill="#8fa597" font-size="10" text-anchor="${d===1?'start':d===nDays?'end':'middle'}">${d}일</text>`).join('');
+  let lines = '', dots = '', now = {};
+  const order = shownP.slice().sort((a,b)=> (a.id===myId()) - (b.id===myId()));
+  for(const p of order){
+    let c = 0; const pts = [`${X(1)},${Y(0)}`];
+    for(let d=1; d<=Math.floor(D); d++){ if(p.byDay[d]){ pts.push(`${X(d).toFixed(1)},${Y(c).toFixed(1)}`); c += p.byDay[d]; pts.push(`${X(d).toFixed(1)},${Y(c).toFixed(1)}`); } }
+    pts.push(`${X(D).toFixed(1)},${Y(c).toFixed(1)}`);
+    now[p.id] = c;
+    const me = p.id===myId();
+    lines += `<polyline points="${pts.join(' ')}" fill="none" stroke="${p.color}" stroke-width="${me?3.5:2}" stroke-linejoin="round"/>`;
+    dots += `<circle cx="${X(D).toFixed(1)}" cy="${Y(c).toFixed(1)}" r="${me?5.5:4}" fill="${p.color}"/>`;
+  }
+  const leader = shownP.slice().sort((a,b)=>now[b.id]-now[a.id])[0];
+  const done = t>=1;
+  const status = `<text x="${L-22}" y="12" fill="#8fa597" font-size="11">${ymLabel(ym)} <tspan fill="#eef4ee" font-weight="700">${Math.round(D)}일</tspan></text>
+    <text x="${W-R}" y="12" fill="${leader.color}" font-size="11" font-weight="700" text-anchor="end">${done?'1등':'선두'} ${svgEsc(pname(leader.id))}${done?'!':''}</text>`;
+  const legendY = T+CH+30; let legend = '';
+  const lg = shownP.slice().sort((a,b)=>now[b.id]-now[a.id]);
+  lg.forEach((p,i)=>{ const col=i%2, row=Math.floor(i/2), x = col? W/2+6 : L-22, y = legendY + row*20;
+    legend += `<rect x="${x}" y="${y-5}" width="12" height="4" rx="2" fill="${p.color}"/><text x="${x+18}" y="${y}" fill="#eef4ee" font-size="12">${svgEsc(pname(p.id))}${p.id===myId()?' (나)':''}</text><text x="${col? W-R : W/2-8}" y="${y}" fill="#eef4ee" font-size="12" font-weight="700" text-anchor="end">${fmtKm(now[p.id])}km</text>`; });
+  const H = legendY + Math.ceil(lg.length/2)*20 + (hidden? 14 : 0);
+  if(hidden) legend += `<text x="${L-22}" y="${H-4}" fill="#8fa597" font-size="11">외 ${hidden}명</text>`;
+  return { svg: `<svg viewBox="0 0 ${W} ${H}" width="100%" ${FONT} role="img" aria-label="${ymLabel(ym)} 회원별 누적 거리 차트">${grid}${ticks}${lines}${dots}${status}${legend}</svg>`, h:H };
+}
+
+function chartCal(t, ym){
+  ym = ym || S.runMonth;
+  if(!meIn('running')) return { svg: emptySvg('로그인하고 런닝에 참가하면 내 달력이 보여요'), h:120 };
+  const nDays = daysIn(ym), off = dowMon(ym,1);
+  const byDay = {}; for(const r of runsOf(myId())) if(ymOf(r.date)===ym){ const d=+r.date.slice(8,10); byDay[d]=(byDay[d]||0)+r.km; }
+  const W=340, cell=40, gap=6, x0=(W-(7*cell+6*gap))/2, y0=22;
+  const D = 1 + ease(t)*(nDays-1);
+  let s = '', ran = 0, streak = 0, best = 0;
+  '월화수목금토일'.split('').forEach((w,i)=>{ s += `<text x="${x0+i*(cell+gap)+cell/2}" y="12" fill="#8fa597" font-size="11" text-anchor="middle">${w}</text>`; });
+  for(let d=1; d<=nDays; d++){
+    const idx = off + d - 1, cx = x0 + (idx%7)*(cell+gap), cy = y0 + Math.floor(idx/7)*(cell+gap);
+    const k = byDay[d]||0, lit = d <= D;
+    if(k){ streak++; best=Math.max(best,streak); } else streak=0;
+    if(lit && k) ran++;
+    const bg = !lit ? '#132119' : !k ? '#1a2c22' : k < 3 ? '#24402f' : k < 5 ? '#3f7a4f' : k < 8 ? '#8bbf3c' : '#d8f24a';
+    const fg = !lit ? '#2f4538' : k >= 8 ? '#1a2208' : (k ? '#eef4ee' : '#5b7364');
+    s += `<rect x="${cx}" y="${cy}" width="${cell}" height="${cell}" rx="7" fill="${bg}"/><text x="${cx+cell/2}" y="${cy+cell/2+4}" fill="${fg}" font-size="12" text-anchor="middle">${d}</text>`;
+  }
+  const rows = Math.ceil((off+nDays)/7), H = y0 + rows*(cell+gap) + 26;
+  const ly = H-10;
+  s += `<text x="${x0}" y="${ly}" fill="#d8f24a" font-size="12" font-weight="700">${ran}일 달림${t>=1&&best>1?` · 최장 연속 ${best}일`:''}</text>`;
+  [['#24402f','~3'],['#3f7a4f','~5'],['#8bbf3c','~8'],['#d8f24a','8km+']].forEach(([c,l],i)=>{ const x=W-x0-4*44+i*44; s+=`<rect x="${x}" y="${ly-9}" width="10" height="10" rx="2" fill="${c}"/><text x="${x+13}" y="${ly}" fill="#8fa597" font-size="9">${l}</text>`; });
+  return { svg: `<svg viewBox="0 0 ${W} ${H}" width="100%" ${FONT} role="img" aria-label="${ymLabel(ym)} 달린 날 달력">${s}</svg>`, h:H };
+}
+
+function chartPace(t){
+  if(!meIn('running')) return { svg: emptySvg('로그인하고 런닝에 참가하면 내 페이스가 보여요'), h:120 };
+  const rs = runsOf(myId()).slice().sort((a,b)=> a.date.localeCompare(b.date) || a.createdAt-b.createdAt).slice(-10);
+  if(rs.length < 2) return { svg: emptySvg('기록이 2개 이상 쌓이면 그래프가 그려져요'), h:120 };
+  const p = rs.map(r=>r.sec/r.km);
+  let lo = Math.min(...p), hi = Math.max(...p); const pad = Math.max(10,(hi-lo)*0.15); lo -= pad; hi += pad;
+  const W=340, L=42, R=12, T=14, CH=120;
+  const X = i => L + i*((W-L-R)/Math.max(1,p.length-1)), Y = v => T + (v-lo)/(hi-lo)*CH;
+  let grid = '';
+  for(let i=0;i<=2;i++){ const v = lo + (hi-lo)*i/2, y=Y(v); grid += `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#203427"/><text x="${L-6}" y="${y+3.5}" fill="#8fa597" font-size="10" text-anchor="end">${fmtPace(v)}</text>`; }
+  const pt = ease(clamp01(t*1.1)) * (p.length-1), n = Math.floor(pt), f = pt-n;
+  const pts = p.slice(0, n+1).map((v,i)=>[X(i),Y(v)]);
+  if(n < p.length-1) pts.push([X(n)+(X(n+1)-X(n))*f, Y(p[n])+(Y(p[n+1])-Y(p[n]))*f]);
+  const last = pts[pts.length-1];
+  const done = t>=1, r = done ? 5 : (n>=p.length-1 ? 5+3*Math.sin(clamp01((t-0.9)/0.1)*Math.PI) : 0);
+  const dots = pts.slice(0, n+1).map(q=>`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.5" fill="#d8f24a" opacity=".6"/>`).join('');
+  const diff = Math.round(p[0] - p[p.length-1]);
+  const note = diff>0 ? `처음보다 1km당 ${diff}초 빨라졌어요` : diff<0 ? `처음보다 1km당 ${-diff}초 느려졌어요` : '처음과 같은 페이스예요';
+  const H = T+CH+40;
+  const lab = rs.map((r,i)=> (i===0||i===rs.length-1) ? `<text x="${X(i)}" y="${T+CH+16}" fill="#8fa597" font-size="10" text-anchor="${i===0?'start':'end'}">${fmtDate(r.date)}</text>` : '').join('');
+  return { svg: `<svg viewBox="0 0 ${W} ${H}" width="100%" ${FONT} role="img" aria-label="최근 ${p.length}회 페이스 변화">${grid}${lab}
+    <polyline points="${pts.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="none" stroke="#d8f24a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${dots}
+    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="${r.toFixed(1)}" fill="#d8f24a"/>
+    <text x="${L}" y="${H-4}" fill="#9fe0b9" font-size="12" opacity="${done?1:0}">${note}</text></svg>`, h:H };
+}
+
+function chartMonths(t, ym){
+  ym = ym || S.runMonth;
+  if(!meIn('running')) return { svg: emptySvg('로그인하고 런닝에 참가하면 월별 거리가 보여요'), h:120 };
+  const months = []; for(let i=5;i>=0;i--) months.push(ymShift(ym,-i));
+  const mine = runsOf(myId());
+  const km = months.map(m=> mine.filter(r=>ymOf(r.date)===m).reduce((a,r)=>a+r.km,0));
+  const yMax = niceMax(Math.max(...km));
+  const W=340, L=8, R=8, T=18, CH=110, gap=12, bw=(W-L-R-gap*5)/6;
+  const g = ease(clamp01(t*1.2));
+  let s = '';
+  months.forEach((m,i)=>{
+    const gi = clamp01(g*1.5 - i*0.1), hgt = Math.max(2, km[i]/yMax*CH*gi), x = L + i*(bw+gap), y = T+CH-hgt;
+    const col = m===ym ? '#d8f24a' : '#2f7a52';
+    s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${hgt.toFixed(1)}" rx="5" fill="${col}"/>`;
+    if(gi>0.95 && km[i]>0) s += `<text x="${(x+bw/2).toFixed(1)}" y="${(y-5).toFixed(1)}" fill="#eef4ee" font-size="11" text-anchor="middle">${fmtKm(km[i])}</text>`;
+    s += `<text x="${(x+bw/2).toFixed(1)}" y="${T+CH+15}" fill="${m===ym?'#eef4ee':'#8fa597'}" font-size="11" text-anchor="middle">${ymLabel(m)}</text>`;
+  });
+  const H = T+CH+24;
+  return { svg: `<svg viewBox="0 0 ${W} ${H}" width="100%" ${FONT} role="img" aria-label="최근 6개월 월별 거리">${s}</svg>`, h:H };
+}
+function emptySvg(msg){ return `<svg viewBox="0 0 340 120" width="100%" ${FONT}><rect x="1" y="1" width="338" height="118" rx="10" fill="none" stroke="#2a4033" stroke-dasharray="4 4"/><text x="170" y="64" fill="#8fa597" font-size="12" text-anchor="middle">${svgEsc(msg)}</text></svg>`; }
+
+const CHARTS = { race:chartRace, cal:chartCal, pace:chartPace, months:chartMonths };
+const CHART_TITLES = { race:'회원 거리 레이스', cal:'달린 날', pace:'페이스 변화', months:'월별 거리' };
+
+/* ===================== running: animation ===================== */
+const ANIM = { raf:0, key:null, done:false };
+function drawCharts(t){
+  for(const k in CHARTS){ const el = document.getElementById('ch-'+k); if(el) el.innerHTML = CHARTS[k](t).svg; }
+}
+function afterRenderCharts(force){
+  if(!(S.sport==='running' && S.runTab==='charts')) return;
+  const key = S.runMonth + '|' + (myId()||'');
+  if(!force && ANIM.key===key && ANIM.done){ drawCharts(1); return; }
+  if(!force && ANIM.key===key && !ANIM.done) return; // already animating; loop keeps drawing
+  cancelAnimationFrame(ANIM.raf); ANIM.key = key; ANIM.done = false;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce){ ANIM.done = true; drawCharts(1); return; }
+  const start = performance.now(), DUR = 3000;
+  const step = now => { const t = Math.min(1,(now-start)/DUR); drawCharts(t); if(t<1) ANIM.raf = requestAnimationFrame(step); else ANIM.done = true; };
+  ANIM.raf = requestAnimationFrame(step);
+}
+
+/* ===================== running: image export ===================== */
+async function exportChart(kind){
+  const c = CHARTS[kind](1);
+  const W = 680, pad = 36, scale = (W-pad*2)/340, chartH = c.h*scale;
+  const H = Math.round(pad + 64 + chartH + 64);
+  const inner = c.svg.replace(/^<svg /, `<svg x="${pad}" y="${pad+64}" width="${W-pad*2}" height="${chartH}" `).replace(' width="100%"','');
+  const sub = kind==='race'||kind==='cal' ? ymFull(S.runMonth) : (S.me ? `${S.me.name} 님` : '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${FONT}>
+    <rect width="${W}" height="${H}" fill="#0c1611"/><rect x="12" y="12" width="${W-24}" height="${H-24}" rx="22" fill="#132119" stroke="#2a4033"/>
+    <text x="${pad}" y="${pad+18}" fill="#d8f24a" font-size="13" font-weight="700" letter-spacing="3">RUNNING</text>
+    <text x="${pad}" y="${pad+48}" fill="#eef4ee" font-size="26" font-weight="900">${svgEsc(CHART_TITLES[kind])}</text>
+    <text x="${W-pad}" y="${pad+48}" fill="#8fa597" font-size="15" text-anchor="end">${svgEsc(sub)}</text>
+    ${inner}
+    <text x="${pad}" y="${H-pad+4}" fill="#8fa597" font-size="13">우리끼리 운동 기록</text>
+    <text x="${W-pad}" y="${H-pad+4}" fill="#8fa597" font-size="13" text-anchor="end">${today()}</text></svg>`;
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await img.decode();
+  const cv = document.createElement('canvas'); const k = 2; cv.width = W*k; cv.height = H*k;
+  const ctx = cv.getContext('2d'); ctx.scale(k,k); ctx.drawImage(img, 0, 0, W, H);
+  const blob = await new Promise(r=>cv.toBlob(r,'image/png'));
+  if(!blob) throw new Error('이미지를 만들지 못했어요.');
+  return { blob, name: `running-${kind}-${S.runMonth}.png` };
+}
+async function openExport(kind){
+  openModal(`<h3>${esc(CHART_TITLES[kind])} 이미지</h3><div class="empty" id="exWait" style="padding:24px">이미지를 만드는 중…</div>`);
+  try{
+    const { blob, name } = await exportChart(kind);
+    const url = URL.createObjectURL(blob);
+    const file = new File([blob], name, { type:'image/png' });
+    const canShare = !!(navigator.canShare && navigator.canShare({ files:[file] }));
+    openModal(`<h3>${esc(CHART_TITLES[kind])} 이미지</h3>
+      <img src="${url}" alt="${esc(CHART_TITLES[kind])} 차트 이미지" style="width:100%;border-radius:12px;display:block">
+      <p class="hint" style="margin-top:10px">휴대폰에서는 이미지를 길게 눌러 사진에 저장할 수도 있어요.</p>
+      <div class="modal-foot"><button class="btn" data-act="close">닫기</button>
+        ${canShare?`<button class="btn" id="exShare">공유하기</button>`:''}
+        <a class="btn primary" href="${url}" download="${esc(name)}" style="text-decoration:none">저장하기</a></div>`);
+    if(canShare) $('#exShare').onclick = async () => { try{ await navigator.share({ files:[file], title: CHART_TITLES[kind] }); }catch(e){} };
+  }catch(e){ console.error(e); openModal(`<h3>이미지를 만들지 못했어요</h3><p class="hint">${esc(e.message||'')}</p><div class="modal-foot"><button class="btn" data-act="close">닫기</button></div>`); }
+}
+
+/* ===================== running: add run ===================== */
+function openRunForm(){
+  if(!S.me) return openAuth('join');
+  if(!meIn('running')) { S.sport='running'; S.runTab='mine'; return render(); }
+  openModal(`<h3>런닝 기록 올리기</h3>
+    <div class="stack">
+      <div><label class="f" for="rDate">날짜</label><input class="inp" type="date" id="rDate" value="${today()}"></div>
+      <div><label class="f" for="rKm">거리 (km)</label><input class="inp num" id="rKm" inputmode="decimal" placeholder="예: 5.2" style="font-size:18px"></div>
+      <div><span class="f" style="display:block;font-size:12px;color:var(--muted);margin-bottom:5px">달린 시간</span>
+        <div class="dur-grid">
+          <label><input class="inp num" id="rH" inputmode="numeric" maxlength="2" placeholder="0" aria-label="시간"><span>시간</span></label>
+          <label><input class="inp num" id="rM" inputmode="numeric" maxlength="2" placeholder="0" aria-label="분"><span>분</span></label>
+          <label><input class="inp num" id="rS" inputmode="numeric" maxlength="2" placeholder="0" aria-label="초"><span>초</span></label>
+        </div></div>
+      <div class="grid2">
+        <div class="stat" style="text-align:left"><div class="k">페이스 (자동 계산)</div><div class="v num" id="rPace" style="color:var(--ball)">–</div></div>
+        <div class="stat" style="text-align:left"><div class="k">올리면 이번 달</div><div class="v num">${runsOf(myId()).filter(r=>ymOf(r.date)===ymOf(today())).length+1}회째</div></div>
+      </div>
+      <div><label class="f" for="rMemo">메모 (선택)</label><input class="inp" id="rMemo" maxlength="60" placeholder="예: 한강 저녁런"></div>
+    </div>
+    <div class="err" id="rErr"></div>
+    <div class="modal-foot"><button class="btn" data-act="close">취소</button><button class="btn primary" id="rOk">올리기</button></div>`);
+  const read = () => {
+    const km = parseFloat(($('#rKm').value||'').replace(',','.'));
+    const sec = (parseInt($('#rH').value,10)||0)*3600 + (parseInt($('#rM').value,10)||0)*60 + (parseInt($('#rS').value,10)||0);
+    return { km, sec, date: $('#rDate').value || today(), memo: $('#rMemo').value.trim() };
+  };
+  const upd = () => { const r = read(); $('#rPace').textContent = (r.km>0 && r.sec>0) ? fmtPace(r.sec/r.km) : '–'; $('#rErr').textContent=''; };
+  $('#modal').addEventListener('input', upd);
+  setTimeout(()=>$('#rKm')?.focus(), 50);
+  $('#rOk').onclick = async () => {
+    const r = read();
+    if(!(r.km>0)) return $('#rErr').textContent='거리를 입력해 주세요.';
+    if(!(r.sec>0)) return $('#rErr').textContent='달린 시간을 입력해 주세요.';
+    busy($('#rOk'), true, '올리는 중…');
+    try{
+      await rpc('add_run', { p_player:myId(), p_pin:S.me.pin, p_date:r.date, p_km:r.km, p_sec:r.sec, p_memo:r.memo||null });
+      closeModal(); S.runTab='mine'; await load(); toast(`${fmtKm(r.km)}km 기록했어요!`);
+    }catch(e){ $('#rErr').textContent = e.message; busy($('#rOk'), false, '올리기'); }
+  };
+}
+
 /* ===================== modals ===================== */
 function openModal(html){ $('#modal').innerHTML = html; $('#overlay').classList.add('open'); }
 function closeModal(){ $('#overlay').classList.remove('open'); $('#modal').innerHTML=''; if(S.pendingRender) render(); }
@@ -389,22 +774,30 @@ $('#overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') closeMo
 function busy(btn, on, label){ if(!btn) return; btn.disabled = on; if(label) btn.textContent = label; }
 
 function openAuth(mode){
-  openModal(`<h3>${mode==='join'?'리그에 처음 참가하기':'로그인'}</h3>
+  const pick = { tennis: S.sport==='tennis', running: S.sport==='running' };
+  openModal(`<h3>${mode==='join'?'처음 참가하기':'로그인'}</h3>
     <div class="stack">
       <div><label class="f" for="auName">이름 (순위표에 표시돼요)</label><input class="inp" id="auName" maxlength="20" autocomplete="username"></div>
       <div><label class="f" for="auPin">PIN (숫자 4~6자리)</label><input class="inp num" id="auPin" type="password" inputmode="numeric" maxlength="6" autocomplete="${mode==='join'?'new-password':'current-password'}"></div>
+      ${mode==='join'?`<div><span class="f" style="display:block;font-size:12px;color:var(--muted);margin-bottom:5px">참가할 운동 (하나 이상)</span>
+        <div class="sport-pick" id="auSports"><button type="button" data-sp="tennis">테니스<small></small></button><button type="button" data-sp="running">런닝<small></small></button></div>
+        <p class="hint" style="margin-top:6px">고른 운동의 순위표에만 이름이 나와요. 나중에 다른 운동도 추가할 수 있어요.</p></div>`:''}
     </div>
     <p class="hint" style="margin-top:10px">${mode==='join'?'PIN은 결과를 올리거나 다른 기기에서 로그인할 때 써요. 잊어버리면 운영자에게 다시 정해 달라고 하세요.':'한 번 로그인하면 이 기기에서는 로그아웃할 때까지 자동으로 로그인돼요.'}</p>
     <div class="err" id="auErr"></div>
     <div class="modal-foot"><button class="btn" data-act="auth" data-mode="${mode==='join'?'login':'join'}">${mode==='join'?'이미 참가했어요':'처음이에요'}</button><button class="btn primary" id="auOk">${mode==='join'?'참가하기':'로그인'}</button></div>`);
   setTimeout(()=>$('#auName')?.focus(), 50);
+  const paint = () => document.querySelectorAll('#auSports button').forEach(b=>{ const on = pick[b.dataset.sp]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('small').textContent = on ? '참가' : '안 함'; });
+  document.querySelectorAll('#auSports button').forEach(b=>b.onclick=()=>{ const k=b.dataset.sp, o=k==='tennis'?'running':'tennis'; if(pick[k] && !pick[o]) return; pick[k]=!pick[k]; paint(); });
+  paint();
   const go = async () => {
     const name = $('#auName').value.trim(), pin = $('#auPin').value.trim();
     if(!name) return $('#auErr').textContent='이름을 입력해 주세요.';
     if(!/^\d{4,6}$/.test(pin)) return $('#auErr').textContent='PIN은 숫자 4~6자리로 입력해 주세요.';
     busy($('#auOk'), true);
     try{
-      const id = await rpc(mode==='join'?'join_league':'login', {p_name:name, p_pin:pin});
+      const sports = Object.keys(pick).filter(k=>pick[k]);
+      const id = await rpc(mode==='join'?'join_league':'login', mode==='join' ? {p_name:name, p_pin:pin, p_sports:sports} : {p_name:name, p_pin:pin});
       S.me = {id, pin, name}; store.set('tl_session', {id, pin});
       closeModal(); await load(); toast(mode==='join'?`${S.me.name} 님, 환영해요!`:`${S.me.name} 님, 다시 오셨네요!`);
     }catch(e){ $('#auErr').textContent = e.message; busy($('#auOk'), false); }
@@ -428,7 +821,7 @@ function openAdminLogin(){
 }
 
 function playerOptions(sel){
-  const ids = Object.keys(S.players).sort((a,b)=>pname(a).localeCompare(pname(b),'ko'));
+  const ids = Object.keys(S.players).filter(id=>inSport(id,'tennis')).sort((a,b)=>pname(a).localeCompare(pname(b),'ko'));
   return `<option value="">선수 선택</option>` + ids.map(id=>`<option value="${esc(id)}" ${id===sel?'selected':''}>${esc(pname(id))}${id===myId()?' (나)':''}</option>`).join('');
 }
 function openMatchForm(){
@@ -550,12 +943,19 @@ function openConfirmDialog(msg, okLabel, fn){
 
 /* ===================== actions ===================== */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-act],[data-tab]'); if(!t) return;
+  const t = e.target.closest('[data-act],[data-tab],[data-sport],[data-rtab]'); if(!t) return;
   if(t.dataset.tab){ S.tab=t.dataset.tab; render(); window.scrollTo({top:0}); return; }
+  if(t.dataset.sport && !t.dataset.act){ S.sport=t.dataset.sport; store.set('tl_sport', S.sport); render(); return; }
+  if(t.dataset.rtab){ S.runTab=t.dataset.rtab; render(); window.scrollTo({top:0}); return; }
   const act = t.dataset.act, id = t.dataset.id, pw = S.adminPw;
   try{
     switch(act){
       case 'close': return closeModal();
+      case 'addSport': busy(t,true); await rpc('add_sport',{p_player:myId(),p_pin:S.me.pin,p_sport:t.dataset.sport}); await load(); return toast(t.dataset.sport==='running'?'런닝에 참가했어요!':'테니스에 참가했어요!');
+      case 'delRun': return openConfirmDialog('이 런닝 기록을 삭제할까요?','삭제', ()=> (runsOf(myId()).some(r=>r.id===id) && S.me) ? rpc('delete_run',{p_player:myId(),p_pin:S.me.pin,p_id:id}) : rpc('admin_delete_run',{p_pw:pw,p_id:id}));
+      case 'runMonth': { const n = ymShift(S.runMonth, +t.dataset.d); if(n <= ymOf(today())){ S.runMonth = n; render(); } return; }
+      case 'replay': return afterRenderCharts(true);
+      case 'saveChart': return openExport(t.dataset.chart);
       case 'seg': S[t.dataset.key]=t.dataset.val; return render();
       case 'player': return openPlayer(id);
       case 'auth': return openAuth(t.dataset.mode);
@@ -599,7 +999,7 @@ document.addEventListener('change', e => {
   if(e.target.name==='mode') document.querySelectorAll('#modeRow label').forEach(l=>l.classList.toggle('on', l.querySelector('input').checked));
 });
 document.addEventListener('focusout', () => setTimeout(()=>{ if(S.pendingRender && !$('#overlay').classList.contains('open')) render(); }, 0));
-$('#fab').onclick = () => openMatchForm();
+$('#fab').onclick = () => S.sport==='running' ? openRunForm() : openMatchForm();
 
 /* ===================== boot ===================== */
 (function boot(){
@@ -609,6 +1009,8 @@ $('#fab').onclick = () => openMatchForm();
     S.sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth:{ persistSession:false } });
     const sess = store.get('tl_session'); if(sess && sess.id && sess.pin) S.me = {id:sess.id, pin:sess.pin, name:''};
     S.adminPw = store.get('tl_admin', true);
+    S.sport = store.get('tl_sport')==='running' ? 'running' : 'tennis';
+    S.runMonth = ymOf(today());
     load();
     setInterval(()=>{ if(document.visibilityState==='visible' && !$('#overlay').classList.contains('open')) load(); }, 30000);
     document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') load(); });
