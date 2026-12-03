@@ -247,6 +247,8 @@ function validMatch(m){
 async function rpc(fn, args){
   const { data, error } = await S.sb.rpc(fn, args);
   if(error) throw new Error(error.message || '요청을 처리하지 못했어요.');
+  // PIN·비밀번호가 틀리면 DB 함수가 {error:"..."}를 돌려줘요. (틀린 횟수 기록이 지워지지 않게 오류 대신 정상 응답으로 옴)
+  if(data && typeof data === 'object' && !Array.isArray(data) && typeof data.error === 'string') throw new Error(data.error);
   return data;
 }
 async function load(){
