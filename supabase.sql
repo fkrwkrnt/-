@@ -31,7 +31,7 @@ create table if not exists public.matches (
   a             uuid[] not null,
   b             uuid[] not null,
   sets          jsonb not null,
-  winner        text not null check (winner in ('A','B')),
+  winner        text not null,             -- 'A' 승 / 'B' 승 / 'D' 무승부(세트 수 동률)
   played_on     date not null default current_date,
   reported_by   uuid references public.players(id) on delete set null,
   status        text not null default 'pending' check (status in ('pending','confirmed')),
@@ -39,6 +39,9 @@ create table if not exists public.matches (
   confirmed_at  timestamptz
 );
 create index if not exists matches_reported_by_idx on public.matches (reported_by);
+-- 무승부('D') 허용
+alter table public.matches drop constraint if exists matches_winner_check;
+alter table public.matches add constraint matches_winner_check check (winner in ('A','B','D'));
 
 create table if not exists public.runs (
   id            uuid primary key default gen_random_uuid(),
@@ -273,7 +276,7 @@ begin
   return null;
 end $$;
 
--- 경기 결과 올리기 (본인이 뛴 경기만)
+-- 경기 결과 올리기 (본인이 뛴 경기만). 세트 수가 같으면 무승부('D')
 create or replace function public.report_match(
   p_player uuid, p_pin text, p_type text, p_a uuid[], p_b uuid[], p_sets jsonb, p_date date
 ) returns jsonb
@@ -315,10 +318,8 @@ begin
     if x > y then sa := sa + 1; else sb := sb + 1; end if;
     clean := clean || jsonb_build_array(jsonb_build_array(x, y));
   end loop;
-  if sa = sb then raise exception '세트 수가 동률이에요. 승패가 갈리도록 입력해 주세요.'; end if;
-
   insert into matches(type, a, b, sets, winner, played_on, reported_by)
-  values (p_type, p_a, p_b, clean, case when sa > sb then 'A' else 'B' end, p_date, p_player)
+  values (p_type, p_a, p_b, clean, case when sa > sb then 'A' when sb > sa then 'B' else 'D' end, p_date, p_player)
   returning id into v;
   return to_jsonb(v);
 end $$;

@@ -62,7 +62,7 @@ nav.tabs button.on{background:var(--ball);color:var(--ball-ink)}
 .rank.ineligible{opacity:.55}
 .form{display:inline-flex;gap:3px}
 .form i{width:8px;height:8px;border-radius:50%;display:inline-block}
-.form i.w{background:var(--win)} .form i.l{background:var(--loss)}
+.form i.w{background:var(--win)} .form i.l{background:var(--loss)} .form i.d{background:var(--muted)}
 .divider-label{font-size:12px;color:var(--muted);margin:14px 2px 6px}
 
 /* match card */
@@ -240,7 +240,7 @@ const myId = () => S.me && S.me.id;
 
 function validMatch(m){
   return m && (m.type==='singles'||m.type==='doubles') && Array.isArray(m.a) && Array.isArray(m.b)
-    && Array.isArray(m.sets) && m.sets.length>0 && (m.winner==='A'||m.winner==='B');
+    && Array.isArray(m.sets) && m.sets.length>0 && (m.winner==='A'||m.winner==='B'||m.winner==='D');
 }
 
 /* ===================== data ===================== */
@@ -279,19 +279,21 @@ function computeStats(type){
   const list = S.confirmed.filter(m => m.type===type && validMatch(m))
     .slice().sort((x,y)=> (x.date||'').localeCompare(y.date||'') || (x.createdAt||0)-(y.createdAt||0));
   const st = {};
-  const get = id => st[id] || (st[id] = {id, played:0, wins:0, losses:0, sw:0, sl:0, gw:0, gl:0, elo:ELO_START, form:[]});
+  const get = id => st[id] || (st[id] = {id, played:0, wins:0, draws:0, losses:0, sw:0, sl:0, gw:0, gl:0, elo:ELO_START, form:[]});
   for(const m of list){
     const A = m.a.map(get), B = m.b.map(get);
     let sa=0, sb=0, ga=0, gb=0;
     for(const s of m.sets){ const x=+s[0]||0, y=+s[1]||0; ga+=x; gb+=y; if(x>y) sa++; else if(y>x) sb++; }
-    const aWin = m.winner==='A';
+    // 결과: A팀 기준 1(승) / 0.5(무: 세트 수 동률) / 0(패)
+    const res = m.winner==='D' ? 0.5 : m.winner==='A' ? 1 : 0;
     const ra = A.reduce((t,p)=>t+p.elo,0)/A.length, rb = B.reduce((t,p)=>t+p.elo,0)/B.length;
     const ea = 1/(1+Math.pow(10,(rb-ra)/400));
-    const delta = ELO_K*((aWin?1:0)-ea);
-    for(const p of A){ p.played++; aWin?p.wins++:p.losses++; p.sw+=sa; p.sl+=sb; p.gw+=ga; p.gl+=gb; p.elo+=delta; p.form.push(aWin?'w':'l'); }
-    for(const p of B){ p.played++; aWin?p.losses++:p.wins++; p.sw+=sb; p.sl+=sa; p.gw+=gb; p.gl+=ga; p.elo-=delta; p.form.push(aWin?'l':'w'); }
+    const delta = ELO_K*(res-ea);
+    const tally = (p, r) => { p.played++; if(r===0.5){ p.draws++; p.form.push('d'); } else if(r===1){ p.wins++; p.form.push('w'); } else { p.losses++; p.form.push('l'); } };
+    for(const p of A){ tally(p, res);   p.sw+=sa; p.sl+=sb; p.gw+=ga; p.gl+=gb; p.elo+=delta; }
+    for(const p of B){ tally(p, 1-res); p.sw+=sb; p.sl+=sa; p.gw+=gb; p.gl+=ga; p.elo-=delta; }
   }
-  return Object.values(st).map(p => ({...p, rate: p.played? p.wins/p.played : 0, sd:p.sw-p.sl, gd:p.gw-p.gl, form:p.form.slice(-5)}));
+  return Object.values(st).map(p => ({...p, rate: p.played? (p.wins + p.draws*0.5)/p.played : 0, sd:p.sw-p.sl, gd:p.gw-p.gl, form:p.form.slice(-5)}));
 }
 function rankRows(type){
   const mode = S.settings.rankingMode, min = +S.settings.minGames||0;
@@ -340,6 +342,7 @@ function renderChrome(){
     : `<span style="display:inline-flex;gap:8px;margin-top:12px"><button class="btn primary sm" data-act="auth" data-mode="join">처음 참가</button><button class="btn sm" data-act="auth" data-mode="login">로그인</button></span>`;
 }
 
+const wdl = r => `${r.wins}승 ${r.draws||0}무 ${r.losses}패`;
 const formDots = f => f.length ? `<span class="form" title="최근 ${f.length}경기">${f.map(x=>`<i class="${x}"></i>`).join('')}</span>` : '';
 const segBtn = (key,val,label) => `<button class="${S[key]===val?'on':''}" data-act="seg" data-key="${key}" data-val="${val}">${label}</button>`;
 
@@ -348,7 +351,7 @@ function viewRank(){
   const mode = S.settings.rankingMode, min = +S.settings.minGames||0;
   let h = `<div class="row-between">
     <div class="seg">${segBtn('rankType','singles','단식')}${segBtn('rankType','doubles','복식')}</div>
-    <span class="hint">${mode==='elo'?'ELO 레이팅 순 (시작 1500)':'승률 순 · 동률이면 승수 → 세트 득실 → 게임 득실'}</span></div>`;
+    <span class="hint">${mode==='elo'?'ELO 레이팅 순 (시작 1500)':'승률 순 (무승부는 0.5승) · 동률이면 승수 → 세트 득실 → 게임 득실'}</span></div>`;
   if(!el.length && !inel.length)
     return h + `<div class="empty">아직 확정된 ${S.rankType==='singles'?'단식':'복식'} 경기가 없어요.<br>경기 결과를 올리고 운영자가 확정하면 여기에 순위가 나타납니다.</div>`;
   const row = (r,i,inel) => {
@@ -357,7 +360,7 @@ function viewRank(){
     return `<button class="rank ${!inel&&i<3?'top'+(i+1):''} ${inel?'ineligible':''}" data-act="player" data-id="${esc(r.id)}">
       <div class="pos num">${inel?'–':i+1}</div>
       <div><div class="name">${esc(pname(r.id))}</div>
-        <div class="meta"><span class="num">${r.wins}승 ${r.losses}패</span><span class="num">세트 ${sign(r.sd)}</span><span class="num">게임 ${sign(r.gd)}</span>${formDots(r.form)}</div></div>
+        <div class="meta"><span class="num">${wdl(r)}</span><span class="num">세트 ${sign(r.sd)}</span><span class="num">게임 ${sign(r.gd)}</span>${formDots(r.form)}</div></div>
       <div class="metric"><div class="big num">${big}</div><div class="lbl num">${lbl}</div></div></button>`;
   };
   h += `<div class="rank-list">${el.map((r,i)=>row(r,i,false)).join('')}</div>`;
@@ -366,7 +369,7 @@ function viewRank(){
 }
 
 function matchCard(m, pending, noActions){
-  const aWin = m.winner==='A';
+  const aWin = m.winner==='A', bWin = m.winner==='B', draw = m.winner==='D';
   const setsA = m.sets.map(s=>`<span class="${+s[0]>+s[1]?'hi':''}">${+s[0]}</span>`).join('');
   const setsB = m.sets.map(s=>`<span class="${+s[1]>+s[0]?'hi':''}">${+s[1]}</span>`).join('');
   const names = ids => ids.map(id=>esc(pname(id))).join(' · ');
@@ -378,10 +381,10 @@ function matchCard(m, pending, noActions){
     } else if(isAdmin()) actions = `<button class="btn sm" data-act="unconfirm" data-id="${esc(m.id)}">확정 취소</button>`;
   }
   return `<div class="match ${pending?'pending':''}">
-    <div class="match-top"><span>${fmtDate(m.date)} · <span class="tag">${m.type==='singles'?'단식':'복식'}</span></span>
+    <div class="match-top"><span>${fmtDate(m.date)} · <span class="tag">${m.type==='singles'?'단식':'복식'}</span>${draw?' <span class="tag">무승부</span>':''}</span>
       <span>${pending?'<span class="tag p">확정 대기</span>':'<span class="tag c">확정</span>'}${m.reportedBy&&S.players[m.reportedBy]?` · 입력 ${esc(pname(m.reportedBy))}`:''}</span></div>
     <div class="side ${aWin?'win':''}"><div class="who">${names(m.a)}</div><div class="sets">${setsA}</div></div>
-    <div class="side ${!aWin?'win':''}"><div class="who">${names(m.b)}</div><div class="sets">${setsB}</div></div>
+    <div class="side ${bWin?'win':''}"><div class="who">${names(m.b)}</div><div class="sets">${setsB}</div></div>
     ${actions?`<div class="match-actions">${actions}</div>`:''}</div>`;
 }
 const byRecent = (x,y)=> (y.date||'').localeCompare(x.date||'') || (y.createdAt||0)-(x.createdAt||0);
@@ -404,7 +407,7 @@ function viewPlayers(){
   if(!ids.length) return h + `<div class="empty">아직 참가한 선수가 없어요.</div>`;
   h += `<div class="stack">` + ids.map(id=>{
     const s=st[id]?.singles, d=st[id]?.doubles;
-    const txt = [s?`단식 ${s.wins}승 ${s.losses}패`:'', d?`복식 ${d.wins}승 ${d.losses}패`:''].filter(Boolean).join(' · ') || '경기 기록 없음';
+    const txt = [s?`단식 ${wdl(s)}`:'', d?`복식 ${wdl(d)}`:''].filter(Boolean).join(' · ') || '경기 기록 없음';
     return `<button class="player-row" data-act="player" data-id="${esc(id)}"><span><b>${esc(pname(id))}</b>${id===myId()?' <span class="tag">나</span>':''}${S.players[id].guest?' <span class="tag">운영자 등록</span>':''}</span><span class="r num">${txt}</span></button>`;
   }).join('') + `</div>`;
   if(S.me) h += `<div style="margin-top:14px;text-align:right"><button class="btn sm" data-act="rename" data-id="${esc(myId())}">내 이름 바꾸기</button></div>`;
@@ -862,14 +865,15 @@ function openMatchForm(){
       else if(new Set([...a,...b]).size !== a.length+b.length) err='같은 선수를 두 번 고를 수 없어요.';
       else if(![...a,...b].includes(myId())) err='내가 뛴 경기만 올릴 수 있어요.';
       else if(!sets.length) err='세트 스코어를 하나 이상 입력해 주세요.';
-      else if(sa===sb) err='세트 수가 동률이에요. 승패가 갈리도록 입력해 주세요.';
     }
-    return {a,b,sets,sa,sb,err,date:$('#mDate').value||today(),winner: sa>sb?'A':'B'};
+    return {a,b,sets,sa,sb,err,date:$('#mDate').value||today(),winner: sa>sb?'A':sb>sa?'B':'D'};
   };
   const upd = () => {
     const r = read();
     const names = ids => ids.filter(Boolean).map(pname).join(' · ') || '?';
-    $('#mPrev').innerHTML = (r.sets.length && r.sa!==r.sb)
+    $('#mPrev').innerHTML = (r.sets.length && r.sa===r.sb)
+      ? `<b>무승부</b> · 세트 <span class="num">${r.sa}-${r.sb}</span> <span class="hint num">(${r.sets.map(s=>s.join('-')).join(', ')})</span>`
+      : r.sets.length
       ? `<b>${esc(names(r.winner==='A'?r.a:r.b))}</b> 승 · 세트 <span class="num">${Math.max(r.sa,r.sb)}-${Math.min(r.sa,r.sb)}</span> <span class="hint num">(${r.sets.map(s=>s.join('-')).join(', ')})</span>`
       : '스코어를 입력하면 결과가 여기에 보여요.';
     $('#mErr').textContent = '';
@@ -908,16 +912,16 @@ function openPlayer(id){
   const s = computeStats('singles').find(r=>r.id===id), d = computeStats('doubles').find(r=>r.id===id);
   const all = S.confirmed.filter(m=>validMatch(m) && (m.a.includes(id)||m.b.includes(id))).sort(byRecent);
   const block = (t,r) => r ? `<div class="divider-label">${t}</div><div class="stat-grid">
-      <div class="stat"><div class="v num">${r.wins}-${r.losses}</div><div class="k">승-패</div></div>
+      <div class="stat"><div class="v num">${r.wins}-${r.draws||0}-${r.losses}</div><div class="k">승-무-패</div></div>
       <div class="stat"><div class="v num">${(r.rate*100).toFixed(0)}%</div><div class="k">승률</div></div>
       <div class="stat"><div class="v num">${Math.round(r.elo)}</div><div class="k">레이팅</div></div></div>` : '';
   const h2h = {};
   for(const m of all.filter(m=>m.type==='singles')){
     const opp = m.a.includes(id)? m.b[0] : m.a[0];
     const won = (m.a.includes(id) && m.winner==='A') || (m.b.includes(id) && m.winner==='B');
-    (h2h[opp] ||= {w:0,l:0})[won?'w':'l']++;
+    (h2h[opp] ||= {w:0,d:0,l:0})[m.winner==='D'?'d':won?'w':'l']++;
   }
-  const h2hHtml = Object.keys(h2h).length ? `<div class="divider-label">단식 상대 전적</div><div class="stack">${Object.entries(h2h).map(([o,v])=>`<div class="player-row" style="cursor:default"><span>${esc(pname(o))}</span><span class="num">${v.w}승 ${v.l}패</span></div>`).join('')}</div>` : '';
+  const h2hHtml = Object.keys(h2h).length ? `<div class="divider-label">단식 상대 전적</div><div class="stack">${Object.entries(h2h).map(([o,v])=>`<div class="player-row" style="cursor:default"><span>${esc(pname(o))}</span><span class="num">${v.w}승 ${v.d}무 ${v.l}패</span></div>`).join('')}</div>` : '';
   openModal(`<h3>${esc(pname(id))}</h3>
     ${block('단식',s)}${block('복식',d)}
     ${!s&&!d?'<div class="empty" style="padding:16px">아직 확정된 경기가 없어요.</div>':''}
