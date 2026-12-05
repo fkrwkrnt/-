@@ -170,7 +170,7 @@ h2.sec small{font-weight:500;color:var(--muted);font-size:12px}
 
 /* tabbar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,rgba(246,243,238,0))}
-.tabbar .in{max-width:560px;margin:0 auto;background:var(--ink);border-radius:22px;display:grid;grid-template-columns:repeat(5,1fr);padding:6px;box-shadow:0 10px 30px rgba(29,36,51,.25)}
+.tabbar .in{max-width:560px;margin:0 auto;background:var(--ink);border-radius:22px;display:grid;grid-template-columns:repeat(6,1fr);padding:6px;box-shadow:0 10px 30px rgba(29,36,51,.25)}
 .tabbar button{height:56px;border-radius:16px;color:#9aa3b5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700}
 .tabbar button svg{width:22px;height:22px}
 .tabbar button.on{background:#fff;color:var(--ink)}
@@ -184,6 +184,25 @@ h2.sec small{font-weight:500;color:var(--muted);font-size:12px}
 .sheet h3{font-size:20px;letter-spacing:-.02em;margin:0 0 4px}
 .sheet .close{position:absolute;right:14px;top:14px;width:36px;height:36px;border-radius:12px;background:var(--soft);font-size:18px}
 
+/* body check */
+.photo-box{position:relative;border-radius:18px;overflow:hidden;background:#1d2433;margin-bottom:12px}
+.photo-box canvas{display:block;width:100%;height:auto;max-height:52vh;object-fit:contain}
+.photo-box .badge{position:absolute;left:10px;top:10px;background:rgba(29,36,51,.78);color:#fff;font-size:12px;padding:5px 10px;border-radius:99px}
+.grade{font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.grade.g0{background:var(--good-soft);color:var(--good)} .grade.g1{background:#fff4dc;color:#a16207} .grade.g2{background:var(--accent-soft);color:#c2410c} .grade.gi{background:var(--soft);color:var(--muted)}
+.metric{padding:12px 0;border-top:1px solid var(--line)} .metric:first-child{border-top:0;padding-top:2px}
+.metric .between b{font-size:15px}
+.metric p{margin:4px 0 0;font-size:13.5px;color:#4b5563}
+.privacy{display:flex;gap:10px;align-items:flex-start;background:var(--good-soft);color:#14532d;border-radius:16px;padding:12px 14px;font-size:13.5px}
+.privacy b{display:block}
+.guide{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:13.5px;margin:0}
+.guide dt{font-weight:800;color:var(--accent)}
+.guide dd{margin:0}
+.hist{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.hist:first-child{border-top:0;padding-top:0}
+.hist svg{width:72px;height:96px;background:var(--soft);border-radius:12px}
+.spinner{width:44px;height:44px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--accent);animation:spin 1s linear infinite;margin:24px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
 #toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 16px;border-radius:14px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:90vw}
 #toast.show{opacity:1;transform:translateX(-50%)}
 
@@ -205,6 +224,7 @@ h2.sec small{font-weight:500;color:var(--muted);font-size:12px}
   <button data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</button>
   <button data-tab="workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg>운동</button>
   <button data-tab="diet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 6c0-2 1-3 3-3M9 13h6"/></svg>식단</button>
+  <button data-tab="body"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="8.5" r="2"/><path d="M8.5 17c.5-2.5 1.8-4 3.5-4s3 1.5 3.5 4"/></svg>체형</button>
   <button data-tab="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 8h5"/></svg>운동법</button>
   <button data-tab="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>나</button>
 </div></nav>
@@ -212,6 +232,8 @@ h2.sec small{font-weight:500;color:var(--muted);font-size:12px}
 <div class="sheet-wrap" id="sheetWrap"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
+<input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+<input type="file" id="albIn" accept="image/*" hidden>
 
 <script>
 'use strict';
@@ -402,7 +424,7 @@ const GOALS = [
    ========================================================= */
 const KEY = 'fitnote.v1';
 const blank = () => ({ profile:null, targets:{ sets:Object.fromEntries(GROUPS.map(g=>[g.id,g.target])), cardio:150, days:4 },
-  workouts:[], foods:[], customFoods:[], weights:[] });
+  workouts:[], foods:[], customFoods:[], weights:[], body:[] });
 let D = load();
 function load(){
   try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && typeof d==='object') return {...blank(), ...d, targets:{...blank().targets, ...(d.targets||{}), sets:{...blank().targets.sets, ...((d.targets||{}).sets||{})}}}; }catch(e){}
@@ -527,7 +549,7 @@ const LEGEND = `<div class="legend"><span><i style="background:var(--m0)"></i>�
 /* =========================================================
    화면
    ========================================================= */
-const S = { tab:'home', date:today(), libG:'all', libQ:'', weekAnchor:today() };
+const S = { tab:'home', date:today(), libG:'all', libQ:'', weekAnchor:today(), bodyView:'front' };
 
 function ring(val, max, color, size=118, label='', sub=''){
   const r = 50, c = 2*Math.PI*r, p = clamp(max? val/max : 0, 0, 1);
@@ -715,14 +737,14 @@ function viewMe(){
     <h2 class="sec">데이터</h2>
     <div class="card small"><p class="muted" style="margin-top:0">기록은 이 기기의 브라우저에만 저장돼요. 다른 기기로 옮기거나 브라우저 데이터를 지우기 전에 백업해 두세요.</p>
       <div class="row" style="flex-wrap:wrap"><button class="btn sm" data-act="export">백업 파일 저장</button><button class="btn sm" data-act="import">백업 불러오기</button><button class="btn sm danger" data-act="wipe">모든 기록 삭제</button></div></div>
-    <p class="foot">운동 ${D.workouts.length}건 · 식단 ${D.foods.length}건 기록됨</p>`;
+    <p class="foot">운동 ${D.workouts.length}건 · 식단 ${D.foods.length}건 · 체형 체크 ${D.body.length}건 기록됨</p>`;
   return h;
 }
 
 function render(){
   $('#topDate').textContent = fmtDay(today());
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===S.tab));
-  $('#view').innerHTML = ({home:viewHome, workout:viewWorkout, diet:viewDiet, library:viewLibrary, me:viewMe})[S.tab]();
+  $('#view').innerHTML = ({home:viewHome, workout:viewWorkout, diet:viewDiet, body:viewBody, library:viewLibrary, me:viewMe})[S.tab]();
   const q = $('#libQ'); if(q) q.oninput = e => { S.libQ = e.target.value; const pos = e.target.selectionStart; render(); const n = $('#libQ'); n.focus(); n.setSelectionRange(pos,pos); };
   document.querySelectorAll('[data-target]').forEach(inp => inp.onchange = () => {
     const k = inp.dataset.target, v = Math.round(+inp.value||0);
@@ -936,6 +958,211 @@ function openMuscle(g){
 }
 
 /* =========================================================
+   체형 체크: 사진은 이 기기(브라우저) 안에서만 분석하고 바로 지움.
+   저장하는 것은 측정값과 관절 위치(점 좌표)뿐.
+   ========================================================= */
+const BASE = (() => { let p = location.pathname; if(!p.endsWith('/')) p = /\.[a-z0-9]+$/i.test(p) ? p.replace(/[^/]*$/, '') : p + '/'; return p; })();
+const KEEP_PTS = [0,7,8,11,12,13,14,15,16,23,24,25,26,27,28];
+const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+let poseP = null;
+function loadPose(){
+  if(poseP) return poseP;
+  poseP = (async () => {
+    if(!window.Vision) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = BASE + 'vendor/mediapipe/vision_bundle.js'; sc.onload = res; sc.onerror = () => rej(new Error('분석 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')); document.head.appendChild(sc); });
+    const fs = await Vision.FilesetResolver.forVisionTasks(BASE + 'vendor/mediapipe/wasm');
+    return Vision.PoseLandmarker.createFromOptions(fs, { baseOptions:{ modelAssetPath: BASE + 'vendor/pose/pose_landmarker_lite.task', delegate:'CPU' }, runningMode:'IMAGE', numPoses:1, minPoseDetectionConfidence:0.5, minPosePresenceConfidence:0.5 });
+  })();
+  poseP.catch(() => { poseP = null; });
+  return poseP;
+}
+
+const deg = r => r*180/Math.PI;
+const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+const mid = (a,b) => ({x:(a.x+b.x)/2, y:(a.y+b.y)/2});
+const g3 = (v, a, b) => v < a ? 0 : v < b ? 1 : 2;
+const GRADE = ['좋아요','약간','주의'];
+
+function frontMetrics(P){
+  const out = [];
+  const L = i => P(i);
+  // 사람 기준 왼쪽 = 11/23 (정면 사진에서는 화면 오른쪽에 보임)
+  const shT = deg(Math.atan2(Math.abs(L(11).y-L(12).y), Math.abs(L(11).x-L(12).x)));
+  const shHi = L(11).y < L(12).y ? '왼쪽' : '오른쪽';
+  out.push({k:'shoulder', name:'어깨 높이', v:r1(shT), unit:'°', g:g3(shT,2,4),
+    t: shT<2 ? '양쪽 어깨 높이가 거의 같아요.' : `${shHi} 어깨가 ${r1(shT)}° 정도 높아요. 한쪽으로만 가방을 메거나 한쪽 팔을 많이 쓰는 습관이 있는지 살펴보세요.`,
+    rec:['facepull','lateral','stretch']});
+  const hpT = deg(Math.atan2(Math.abs(L(23).y-L(24).y), Math.abs(L(23).x-L(24).x)));
+  const hpHi = L(23).y < L(24).y ? '왼쪽' : '오른쪽';
+  out.push({k:'pelvis', name:'골반 높이', v:r1(hpT), unit:'°', g:g3(hpT,2,4),
+    t: hpT<2 ? '양쪽 골반 높이가 거의 같아요.' : `${hpHi} 골반이 ${r1(hpT)}° 정도 높아요. 다리 꼬기나 짝다리 짚기를 줄여 보세요.`,
+    rec:['deadbug','hipthrust','stretch']});
+  const shW = dist(L(11),L(12)), hipW = dist(L(23),L(24));
+  const ms = mid(L(11),L(12)), ma = mid(L(27),L(28));
+  const shift = (ms.x - ma.x)/shW, toLeft = Math.sign(ms.x-ma.x) === Math.sign(L(11).x-L(12).x);
+  const sp = Math.abs(shift)*100;
+  out.push({k:'center', name:'몸 중심', v:Math.round(sp), unit:'%', g:g3(sp,8,15),
+    t: sp<8 ? '상체가 발 위에 똑바로 서 있어요.' : `상체가 ${toLeft?'왼쪽':'오른쪽'}으로 어깨너비의 ${Math.round(sp)}% 정도 쏠려 있어요. 한쪽 다리에 체중을 싣는 습관이 있는지 살펴보세요.`,
+    rec:['plank','deadbug','lunge']});
+  // 무릎: 엉덩이-발목 선에서 무릎이 안쪽(+)/바깥쪽(-)으로 벗어난 정도
+  const mh = mid(L(23),L(24));
+  const legDev = (h,k,a) => { const lx = h.x + (a.x-h.x)*(k.y-h.y)/((a.y-h.y)||1); return (Math.abs(lx-mh.x) - Math.abs(k.x-mh.x)) / (dist(h,a)||1); };
+  const kd = (legDev(L(23),L(25),L(27)) + legDev(L(24),L(26),L(28))) / 2, kp = Math.abs(kd)*100;
+  const kg = g3(Math.abs(kd), 0.03, 0.06);
+  out.push({k:'knee', name:'다리 정렬', v:r1(kp), unit:'%', g:kg, label: kg ? (kd>0?'X다리 경향':'O다리 경향') : '',
+    t: kg===0 ? '무릎이 엉덩이와 발목 사이에 곧게 놓여 있어요.' : kd>0 ? '무릎이 안쪽으로 모이는 X다리 경향이에요. 엉덩이 옆 근육을 강화하고, 스쿼트할 때 무릎이 발끝 방향을 향하게 해 주세요.' : '무릎이 바깥쪽으로 벌어지는 O다리 경향이에요. 허벅지 안쪽과 엉덩이 근육을 고르게 쓰도록 운동해 주세요.',
+    rec: kd>0 ? ['hipthrust','lunge','squat'] : ['squat','hipthrust','stretch']});
+  out.push({k:'ratio', name:'어깨 : 골반 너비', v:Math.round(shW/(hipW||1)*100)/100, unit:'배', g:-1,
+    t:'참고 값이에요. 어깨 운동을 꾸준히 하면 조금씩 커질 수 있어요. 같은 거리와 자세로 찍어서 비교해 보세요.', rec:['ohp','lateral','pullup']});
+  return out;
+}
+function sideMetrics(P, s){
+  const ear = P(s?8:7), sh = P(s?12:11), hip = P(s?24:23), ank = P(s?28:27), nose = P(0);
+  const f = Math.sign(nose.x - ear.x) || 1; // 얼굴이 향한 방향
+  const out = [];
+  const head = Math.max(0, deg(Math.atan2((ear.x-sh.x)*f, (sh.y-ear.y)||1)));
+  out.push({k:'neck', name:'머리 위치 (거북목)', v:r1(head), unit:'°', g:g3(head,12,22),
+    t: head<12 ? '귀가 어깨 위에 잘 놓여 있어요.' : `머리가 어깨보다 ${r1(head)}° 정도 앞으로 나와 있어요. 거북목 경향이에요. 턱을 뒤로 당기는 ‘턱 당기기’를 자주 해 주세요.`,
+    rec:['facepull','stretch','cablerow']});
+  const lean = deg(Math.atan2((sh.x-hip.x)*f, (hip.y-sh.y)||1));
+  out.push({k:'upper', name:'상체 기울기', v:r1(Math.abs(lean)), unit:'°', g:g3(Math.abs(lean),5,10),
+    t: Math.abs(lean)<5 ? '상체가 곧게 서 있어요.' : lean>0 ? `상체가 앞으로 ${r1(lean)}° 숙여져 있어요. 굽은 등·라운드숄더 경향일 수 있어요. 등 운동과 가슴 스트레칭을 함께 해 주세요.` : `상체가 뒤로 ${r1(-lean)}° 젖혀져 있어요. 배를 내밀고 서 있지 않은지 살펴보세요.`,
+    rec:['facepull','cablerow','latpull']});
+  const lx = sh.x + (ank.x-sh.x)*(hip.y-sh.y)/((ank.y-sh.y)||1);
+  const pd = (hip.x - lx)*f / (dist(hip,ank)||1), pp = Math.abs(pd)*100;
+  out.push({k:'hip', name:'골반 위치', v:r1(pp), unit:'%', g:g3(Math.abs(pd),0.04,0.08),
+    t: Math.abs(pd)<0.04 ? '골반이 어깨와 발목 사이 선 위에 잘 놓여 있어요.' : pd>0 ? '골반이 앞으로 밀려 있어요. 배를 내밀고 서는 자세(스웨이백) 경향이에요. 복부와 엉덩이 근육을 강화해 주세요.' : '엉덩이가 뒤로 빠져 있어요. 허리가 과하게 꺾여 있지 않은지 살펴보세요.',
+    rec:['deadbug','plank','hipthrust']});
+  return out;
+}
+
+function skeletonSVG(pts, view, w=72, h=96){
+  const ids = Object.keys(pts).map(Number); if(!ids.length) return '';
+  const xs = ids.map(i=>pts[i][0]), ys = ids.map(i=>pts[i][1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const sc = Math.min((w-16)/((x1-x0)||1), (h-20)/((y1-y0)||1));
+  const ox = (w - (x1-x0)*sc)/2 - x0*sc, oy = 12 - y0*sc;
+  const X = i => r1(pts[i][0]*sc+ox), Y = i => r1(pts[i][1]*sc+oy);
+  let g = BONES.filter(([a,b])=>pts[a]&&pts[b]).map(([a,b])=>`<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}"/>`).join('');
+  const hd = view==='side' ? (pts[7]&&pts[11] ? 7 : 8) : 0;
+  if(pts[hd]) g += `<circle cx="${X(hd)}" cy="${Y(hd)}" r="5" fill="var(--accent)"/>`;
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><g stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round">${g}</g></svg>`;
+}
+
+function viewBody(){
+  const v = S.bodyView;
+  const hist = D.body.slice().sort((a,b)=>b.date.localeCompare(a.date) || b.t-a.t);
+  let h = `<h1 class="page">체형 체크</h1><p class="sub">전신 사진 한 장으로 자세와 균형을 살펴봐요.</p>
+    <div class="privacy"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+      <div><b>사진은 저장하지 않아요</b>사진은 이 휴대폰 안에서만 분석하고 바로 지워요. 서버로 보내지 않고, 남는 건 측정값과 관절 위치뿐이에요.</div></div>
+    <h2 class="sec">어느 방향으로 찍을까요?</h2>
+    <div class="seg" style="margin-bottom:12px"><button class="${v==='front'?'on':''}" data-act="bodyView" data-v="front">정면</button><button class="${v==='side'?'on':''}" data-act="bodyView" data-v="side">옆모습</button></div>
+    <div class="card"><dl class="guide">
+      <dt>1</dt><dd>머리부터 발끝까지 <b>전신</b>이 나오게 2~3m 떨어져서 찍어요.</dd>
+      <dt>2</dt><dd>몸에 붙는 옷을 입고, 카메라는 <b>배꼽 높이</b>에서 수평으로 들어요.</dd>
+      <dt>3</dt><dd>${v==='front' ? '발을 골반너비로 벌리고 <b>정면</b>을 보고 편하게 서요. 팔은 몸 옆에 내려요.' : '몸 옆쪽이 카메라를 향하게 서서 <b>앞을 바라봐요</b>. 팔은 몸 옆에 내려요.'}</dd>
+      <dt>4</dt><dd>다른 사람이 찍어 주거나 타이머를 쓰면 좋아요.</dd></dl>
+      <div class="grid2" style="margin-top:14px"><button class="btn accent" data-act="shoot" data-src="cam">📷 바로 찍기</button><button class="btn" data-act="shoot" data-src="alb">앨범에서 고르기</button></div>
+      <p class="small muted" style="margin:10px 0 0">앨범에서 고른 사진은 앨범에 그대로 남아요. ‘바로 찍기’를 쓰면 대부분의 휴대폰에서 앨범에 저장되지 않아요.</p></div>`;
+  h += `<h2 class="sec">체형 기록 <small>${hist.length ? hist.length+'건' : ''}</small></h2><div class="card">`;
+  if(!hist.length) h += `<div class="empty">아직 기록이 없어요. 한 달에 한 번 같은 자세로 찍어 변화를 비교해 보세요.</div>`;
+  for(const b of hist){
+    const prev = D.body.filter(x=>x.view===b.view && (x.date<b.date || (x.date===b.date && x.t<b.t))).sort((x,y)=>y.date.localeCompare(x.date)||y.t-x.t)[0];
+    const chips = b.m.map(m=>{
+      const pm = prev && prev.m.find(x=>x.k===m.k);
+      const diff = pm && m.g>=0 ? r1(m.v - pm.v) : null;
+      const trend = diff===null || diff===0 ? '' : diff<0 ? ` <span style="color:var(--good)">▼${Math.abs(diff)}</span>` : ` <span style="color:#c2410c">▲${diff}</span>`;
+      return `<span class="chip">${esc(m.name)} <b class="num">${m.v}${m.unit}</b>${trend}</span>`; }).join('');
+    const bad = b.m.filter(m=>m.g===2).length, mild = b.m.filter(m=>m.g===1).length;
+    h += `<div class="hist">${skeletonSVG(b.pts, b.view)}<div>
+      <div class="between"><b>${fmtDay(b.date)} · ${b.view==='front'?'정면':'옆모습'}</b><button class="x" data-act="delBody" data-id="${b.id}" aria-label="삭제">×</button></div>
+      <div class="small muted">${bad ? `주의 ${bad}개` : ''}${bad&&mild?' · ':''}${mild ? `약간 ${mild}개` : ''}${!bad&&!mild ? '모두 좋아요' : ''}${prev?' · ▼▲는 지난번과 비교':''}</div>
+      <div class="chips">${chips}</div></div></div>`;
+  }
+  h += `</div><p class="foot">사진 각도, 옷, 서 있는 자세에 따라 값이 달라지는 참고용 분석이에요. 통증이 있다면 전문가의 진료를 받으세요.</p>`;
+  return h;
+}
+
+// 사진 → 분석 → 결과. 사진은 어떤 경우에도 저장하지 않음.
+async function analyzePhoto(file, view){
+  let canvas = null, url = null;
+  const wipe = () => { if(url){ URL.revokeObjectURL(url); url = null; } if(canvas){ const c = canvas.getContext('2d'); c.clearRect(0,0,canvas.width,canvas.height); canvas.width = canvas.height = 0; canvas.remove(); canvas = null; } };
+  openSheet(`<h3>분석하고 있어요</h3><p class="sub" id="anMsg">${poseP ? '사진 속 자세를 읽는 중이에요…' : '처음 한 번은 분석 도구(약 20MB)를 받아요. 잠시만 기다려 주세요…'}</p><div class="spinner"></div>`, true);
+  try{
+    const lm = await loadPose();
+    $('#anMsg') && ($('#anMsg').textContent = '사진 속 자세를 읽는 중이에요…');
+    url = URL.createObjectURL(file);
+    const img = new Image(); img.src = url; await img.decode();
+    const sc = Math.min(1, 1280/Math.max(img.naturalWidth, img.naturalHeight));
+    canvas = document.createElement('canvas'); canvas.width = Math.round(img.naturalWidth*sc); canvas.height = Math.round(img.naturalHeight*sc);
+    const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    img.src = ''; URL.revokeObjectURL(url); url = null;
+    const res = lm.detect(canvas);
+    const L = res && res.landmarks && res.landmarks[0];
+    if(!L) throw new Error('사진에서 사람을 찾지 못했어요. 전신이 잘 보이게 다시 찍어 주세요.');
+    const W = canvas.width, H = canvas.height;
+    const P = i => ({x:L[i].x*W, y:L[i].y*H, v:L[i].visibility ?? 1});
+    const vis = ids => ids.every(i => P(i).v >= 0.5 && L[i].x>=0 && L[i].x<=1 && L[i].y>=0 && L[i].y<=1);
+    let side = 0, metrics;
+    if(view==='front'){
+      if(!vis([11,12,23,24])) throw new Error('어깨와 골반이 잘 보이지 않아요. 몸에 붙는 옷을 입고 정면으로 다시 찍어 주세요.');
+      if(!vis([25,26,27,28])) throw new Error('무릎과 발목이 사진에 다 나오지 않았어요. 발끝까지 나오게 다시 찍어 주세요.');
+      const hipW = dist(P(23),P(24)) || 1, ms = mid(P(11),P(12)), mh = mid(P(23),P(24));
+      if(dist(P(27),P(28)) > hipW*2.6) throw new Error('다리를 너무 넓게 벌리고 있어요. 발을 골반너비로 벌리고 바르게 서서 다시 찍어 주세요.');
+      if(deg(Math.atan2(Math.abs(ms.x-mh.x), (mh.y-ms.y)||1)) > 20) throw new Error('몸이 많이 기울어 있어요. 정면을 보고 바르게 서서 다시 찍어 주세요.');
+      if(Math.max(P(15).y, P(16).y) < Math.min(P(11).y, P(12).y)) throw new Error('팔을 내리고 편하게 선 자세로 다시 찍어 주세요.');
+      metrics = frontMetrics(P);
+    } else {
+      const sv = ids => ids.reduce((a,i)=>a+P(i).v,0);
+      side = sv([8,12,24,26,28]) > sv([7,11,23,25,27]) ? 1 : 0;
+      const ids = side ? [12,24,28] : [11,23,27];
+      if(!vis(ids)) throw new Error('어깨, 골반, 발목이 다 보이게 옆모습 전신을 다시 찍어 주세요.');
+      if(P(side?8:7).v < 0.3) throw new Error('귀가 잘 보이지 않아요. 머리카락을 넘기고 옆을 정확히 향해 다시 찍어 주세요.');
+      const torso = dist(mid(P(11),P(12)), mid(P(23),P(24))) || 1;
+      if(Math.abs(P(11).x-P(12).x) / torso > 0.45) throw new Error('몸이 카메라 쪽을 보고 있어요. 몸 옆쪽이 카메라를 향하게 서서 다시 찍어 주세요.');
+      if(Math.abs(P(27).x-P(28).x) / torso > 0.8) throw new Error('다리를 모으고 바르게 선 옆모습으로 다시 찍어 주세요.');
+      metrics = sideMetrics(P, side);
+    }
+    // 화면에 잠깐 보여 줄 선 그림 (사진 위)
+    const lw = Math.max(3, W/180);
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#ff6b4a'; ctx.lineWidth = lw;
+    for(const [a,b] of BONES){ if(P(a).v<0.3 || P(b).v<0.3) continue; ctx.beginPath(); ctx.moveTo(P(a).x,P(a).y); ctx.lineTo(P(b).x,P(b).y); ctx.stroke(); }
+    ctx.fillStyle = '#fff';
+    for(const i of KEEP_PTS){ if(P(i).v<0.3) continue; ctx.beginPath(); ctx.arc(P(i).x, P(i).y, lw*1.2, 0, 7); ctx.fill(); }
+    ctx.setLineDash([lw*2, lw*2]); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = lw/1.5;
+    if(view==='front'){ for(const [a,b] of [[11,12],[23,24]]){ const y = (P(a).y+P(b).y)/2; ctx.beginPath(); ctx.moveTo(Math.min(P(a).x,P(b).x)-W*.08, y); ctx.lineTo(Math.max(P(a).x,P(b).x)+W*.08, y); ctx.stroke(); } }
+    else { const a = P(side?28:27); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.x, Math.max(0, P(side?8:7).y - H*.05)); ctx.stroke(); }
+    // 저장할 값: 관절 좌표(0~1)만
+    const pts = {}; for(const i of KEEP_PTS) if(P(i).v>=0.3) pts[i] = [Math.round(L[i].x*1000)/1000, Math.round(L[i].y*H/W*1000)/1000];
+    showBodyResult({view, metrics, pts}, canvas, wipe);
+  }catch(e){
+    wipe();
+    openSheet(`<h3>다시 찍어 주세요</h3><p class="sub">${esc(e.message || '분석하지 못했어요.')}</p><p class="small muted">사진은 지웠어요.</p><button class="btn primary block" data-act="close">확인</button>`);
+  }
+}
+function showBodyResult(r, canvas, wipe){
+  const bad = r.metrics.filter(m=>m.g===2).length, mild = r.metrics.filter(m=>m.g===1).length;
+  const head = !bad && !mild ? '균형 잡힌 자세예요 👍' : bad ? `신경 쓸 부분이 ${bad+mild}곳 있어요` : `조금만 신경 쓰면 좋아요`;
+  openSheet(`<h3>${head}</h3><p class="sub">${r.view==='front'?'정면':'옆모습'} · ${fmtDay(today())}</p>
+    <div class="photo-box" id="anPhoto"><span class="badge">이 사진은 닫으면 바로 지워져요</span></div>
+    <div class="card">${r.metrics.map(m=>`<div class="metric"><div class="between"><b>${esc(m.name)} <span class="num">${m.v}${m.unit}</span></b><span class="grade ${m.g<0?'gi':'g'+m.g}">${m.g<0?'참고':(m.label||GRADE[m.g])}</span></div><p>${esc(m.t)}</p>
+      ${m.g>0 ? `<div class="chips">${m.rec.filter(id=>EXMAP[id]).map(id=>`<button class="chip add" data-act="exInfo" data-ex="${id}">${esc(EXMAP[id].name)}</button>`).join('')}</div>` : ''}</div>`).join('')}</div>
+    <p class="small muted">사진 각도와 자세에 따라 달라지는 참고용 값이에요.</p>
+    <div class="grid2"><button class="btn" id="anDrop">사진만 지우고 닫기</button><button class="btn primary" id="anSave">기록 저장 · 사진 삭제</button></div>`, true);
+  $('#anPhoto').appendChild(canvas);
+  const done = (saved) => {
+    wipe();
+    if(saved){ D.body.push({id:uid(), date:today(), t:Date.now(), view:r.view, m:r.metrics.map(({k,name,v,unit,g,label})=>({k,name,v,unit,g,label})), pts:r.pts}); save(); }
+    sheetLocked = false; closeSheet(); render();
+    toast(saved ? '기록을 저장했어요. 사진은 지웠어요.' : '사진을 지웠어요. 기록은 저장하지 않았어요.');
+  };
+  $('#anSave').onclick = () => done(true);
+  $('#anDrop').onclick = () => done(false);
+  // 결과 창의 추천 운동을 누르면 결과가 사라지므로, 그 전에 사진부터 지움
+  $('#sheet').addEventListener('click', function once(ev){ if(ev.target.closest('[data-act="exInfo"]') && $('#anSave')){ $('#sheet').removeEventListener('click', once, true); if(confirm('운동법을 보려면 결과 창을 닫아야 해요. 이 기록을 저장할까요?')) done(true); else done(false); } }, true);
+}
+for(const id of ['#camIn','#albIn']) $(id).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if(f) analyzePhoto(f, S.bodyView); };
+
+/* =========================================================
    이벤트
    ========================================================= */
 document.addEventListener('click', e => {
@@ -969,7 +1196,10 @@ document.addEventListener('click', e => {
       link.href = url; link.download = `운동식단노트-백업-${today()}.json`; document.body.appendChild(link); link.click(); link.remove();
       setTimeout(()=>URL.revokeObjectURL(url), 1000); toast('백업 파일을 저장했어요.'); break; }
     case 'import': $('#importFile').click(); break;
-    case 'wipe': if(confirm('운동·식단·체중 기록과 내 정보를 모두 지울까요? 되돌릴 수 없어요.')){ D = blank(); save(); render(); openProfile(true); } break;
+    case 'bodyView': S.bodyView = t.dataset.v; render(); break;
+    case 'shoot': $(t.dataset.src==='cam' ? '#camIn' : '#albIn').click(); break;
+    case 'delBody': if(confirm('이 체형 기록을 지울까요?')){ D.body = D.body.filter(b=>b.id!==t.dataset.id); save(); render(); } break;
+    case 'wipe': if(confirm('운동·식단·체중·체형 기록과 내 정보를 모두 지울까요? 되돌릴 수 없어요.')){ D = blank(); save(); render(); openProfile(true); } break;
   }
 });
 $('#importFile').onchange = async e => {
