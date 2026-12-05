@@ -387,31 +387,104 @@ const EX = [
 ];
 const EXMAP = Object.fromEntries(EX.map(e=>[e.id,e]));
 
-// 음식 (1회 제공량 기준, 대략적인 값) [이름, 제공량, kcal, 탄수, 단백질, 지방, 분류]
-const FOOD_RAW = [
-  ['쌀밥','1공기 210g',310,68,6,1,'밥·면'],['현미밥','1공기 210g',300,63,6,2,'밥·면'],['잡곡밥','1공기 210g',305,65,7,1.5,'밥·면'],
-  ['김밥','1줄',450,70,13,13,'밥·면'],['비빔밥','1그릇',600,90,20,15,'밥·면'],['라면','1개',500,79,10,16,'밥·면'],
-  ['짜장면','1그릇',670,105,18,18,'밥·면'],['짬뽕','1그릇',600,80,25,20,'밥·면'],['물냉면','1그릇',550,110,15,4,'밥·면'],
-  ['칼국수','1그릇',500,85,18,8,'밥·면'],['쌀국수','1그릇',450,70,20,8,'밥·면'],['떡볶이','1인분 300g',480,95,10,6,'밥·면'],
-  ['식빵','1장',80,15,2.7,1,'밥·면'],['오트밀','40g',150,27,5,2.7,'밥·면'],['고구마','1개 150g',130,30,2.4,0.1,'밥·면'],['감자(삶은)','1개 150g',115,26,3,0.1,'밥·면'],
-  ['김치찌개','1인분',250,12,15,15,'국·찌개'],['된장찌개','1인분',180,12,12,8,'국·찌개'],['순두부찌개','1인분',250,10,15,16,'국·찌개'],
-  ['미역국','1그릇',90,5,6,5,'국·찌개'],['육개장','1그릇',250,12,22,12,'국·찌개'],['삼계탕','1그릇',850,40,80,40,'국·찌개'],
-  ['닭가슴살(삶은)','100g',165,0,31,3.6,'고기·생선'],['계란(삶은)','1개',75,0.5,6.3,5,'고기·생선'],['계란 프라이','1개',90,0.4,6,7,'고기·생선'],
-  ['두부','1/2모 150g',125,3,13,7,'고기·생선'],['제육볶음','1인분 200g',450,15,30,28,'고기·생선'],['불고기','1인분 200g',380,15,30,22,'고기·생선'],
-  ['삼겹살 구이','1인분 200g',660,0,34,58,'고기·생선'],['소고기 등심','150g',360,0,32,26,'고기·생선'],['닭볶음탕','1인분',400,20,35,20,'고기·생선'],
-  ['연어','100g',208,0,20,13,'고기·생선'],['고등어구이','1토막 100g',230,0,20,16,'고기·생선'],['돈까스','1인분',700,60,30,38,'고기·생선'],
-  ['후라이드 치킨','2조각',420,14,28,28,'간식·외식'],['피자','1조각',280,32,12,11,'간식·외식'],['햄버거','1개',500,45,25,25,'간식·외식'],
-  ['샌드위치(햄치즈)','1개',350,35,17,15,'간식·외식'],['샐러드(드레싱 포함)','1접시',150,12,4,10,'간식·외식'],['닭가슴살 샐러드','1접시',300,15,30,13,'간식·외식'],
-  ['단백질바','1개',200,22,20,7,'간식·외식'],['프로틴 쉐이크','1스쿱 30g',120,3,24,1.5,'간식·외식'],['아몬드','한 줌 30g',175,6,6,15,'간식·외식'],
-  ['땅콩버터','1큰술',95,3,4,8,'간식·외식'],['시리얼+우유','1그릇',250,40,8,6,'간식·외식'],
-  ['바나나','1개',105,27,1.3,0.4,'과일·채소'],['사과','1개 200g',104,28,0.5,0.3,'과일·채소'],['귤','1개',40,10,0.6,0.1,'과일·채소'],
-  ['방울토마토','10개',35,7,1.4,0.3,'과일·채소'],['배추김치','50g',15,2,1,0.3,'과일·채소'],['김(도시락김)','1봉',25,1,1,2,'과일·채소'],
-  ['우유','200ml',125,10,6,7,'음료'],['두유','190ml',100,8,6,5,'음료'],['그릭요거트(무가당)','100g',90,4,9,4,'음료'],
-  ['아메리카노','1잔',10,2,0.3,0,'음료'],['카페라떼','1잔 355ml',180,14,9,9,'음료'],['콜라','1캔 355ml',150,39,0,0,'음료'],
-  ['맥주','500ml',215,18,2,0,'음료'],['소주','1병 360ml',400,0,0,0,'음료'],
-];
-const FOODS = FOOD_RAW.map((r,i)=>({id:'f'+i, name:r[0], serving:r[1], kcal:r[2], c:r[3], p:r[4], f:r[5], cat:r[6]}));
-const FOOD_CATS = ['밥·면','국·찌개','고기·생선','간식·외식','과일·채소','음료'];
+// 음식 (1회 제공량 기준, 대략적인 값) [이름, 제공량, kcal, 탄수, 단백질, 지방]
+const FOOD_DB = {
+  '밥·덮밥': [
+    ['쌀밥','1공기 210g',310,68,6,1],['현미밥','1공기 210g',300,63,6,2],['잡곡밥','1공기 210g',305,65,7,1.5],['햇반(작은 공기)','1개 130g',195,44,3.5,0.5],
+    ['김밥','1줄',450,70,13,13],['참치김밥','1줄',520,72,18,17],['비빔밥','1그릇',600,90,20,15],['돌솥비빔밥','1그릇',650,95,20,20],
+    ['김치볶음밥','1그릇',600,85,15,22],['볶음밥','1그릇',650,90,15,24],['오므라이스','1그릇',700,95,20,25],['카레라이스','1그릇',650,100,15,20],
+    ['제육덮밥','1그릇',750,100,28,25],['불고기덮밥','1그릇',680,100,25,18],['오징어덮밥','1그릇',600,95,22,12],['회덮밥','1그릇',550,90,25,8],
+    ['주먹밥','1개',200,40,4,2],['떡국','1그릇',600,110,20,8],['죽(야채)','1그릇',300,60,8,3],
+  ],
+  '면·분식': [
+    ['라면','1개',500,79,10,16],['짜장면','1그릇',670,105,18,18],['짬뽕','1그릇',600,80,25,20],['물냉면','1그릇',550,110,15,4],
+    ['비빔냉면','1그릇',600,110,15,10],['칼국수','1그릇',500,85,18,8],['잔치국수','1그릇',450,85,14,5],['비빔국수','1그릇',500,95,12,7],
+    ['쌀국수','1그릇',450,70,20,8],['우동','1그릇',450,85,14,4],['메밀소바','1그릇',400,80,14,2],['토마토 스파게티','1접시',600,90,20,16],
+    ['크림 파스타','1접시',800,85,22,40],['떡볶이','1인분 300g',480,95,10,6],['라볶이','1인분',600,110,15,10],['쫄면','1그릇',550,110,13,5],
+    ['순대','1인분 200g',400,60,14,10],['튀김','3개',330,35,6,18],['어묵꼬치','2개',150,18,10,4],['찐만두','5개',300,36,13,11],['군만두','5개',400,38,12,22],
+  ],
+  '국·찌개': [
+    ['김치찌개','1인분',250,12,15,15],['된장찌개','1인분',180,12,12,8],['순두부찌개','1인분',250,10,15,16],['부대찌개','1인분',550,35,28,32],
+    ['청국장','1인분',250,15,18,12],['동태찌개','1인분',250,10,30,8],['미역국','1그릇',90,5,6,5],['콩나물국','1그릇',50,5,4,1.5],
+    ['북엇국','1그릇',120,3,18,4],['육개장','1그릇',250,12,22,12],['설렁탕(밥 제외)','1그릇',300,10,30,14],['갈비탕(밥 제외)','1그릇',400,10,35,24],
+    ['순대국(밥 제외)','1그릇',450,20,30,26],['감자탕','1인분',550,25,40,32],['삼계탕','1그릇',850,40,80,40],
+  ],
+  '고기·생선': [
+    ['닭가슴살(삶은)','100g',165,0,31,3.6],['닭다리살(구운)','100g',210,0,26,11],['계란(삶은)','1개',75,0.5,6.3,5],['계란 프라이','1개',90,0.4,6,7],
+    ['계란말이','1인분',200,3,13,15],['계란찜','1인분',150,2,12,10],['두부','1/2모 150g',125,3,13,7],['두부부침','1/2모',200,4,14,14],
+    ['제육볶음','1인분 200g',450,15,30,28],['불고기','1인분 200g',380,15,30,22],['삼겹살 구이','1인분 200g',660,0,34,58],['목살 구이','1인분 200g',560,0,36,46],
+    ['소고기 등심','150g',360,0,32,26],['소고기 우둔(살코기)','100g',150,0,22,6],['양념 소갈비','1인분',500,15,30,35],['닭갈비','1인분',500,30,40,23],
+    ['찜닭','1인분',600,50,45,22],['닭볶음탕','1인분',400,20,35,20],['보쌈','200g',600,5,40,45],['족발','200g',500,2,45,33],
+    ['돈까스','1인분',700,60,30,38],['생선까스','1인분',600,50,20,35],['연어','100g',208,0,20,13],['고등어구이','1토막 100g',230,0,20,16],
+    ['갈치구이','1토막',150,0,20,7],['오징어볶음','1인분',300,18,30,10],['장어구이','1인분',400,15,30,24],['회','1접시 200g',250,0,45,6],
+    ['참치캔(살코기)','1캔 100g',120,0,26,1],['참치캔(기름 포함)','1캔 150g',280,0,25,20],['햄 구이','2조각 60g',180,2,8,16],['소시지','2개',200,4,8,17],
+  ],
+  '반찬': [
+    ['배추김치','50g',15,2,1,0.3],['깍두기','50g',20,4,1,0.2],['시금치나물','1접시',40,4,2,2.5],['콩나물무침','1접시',35,4,3,1.5],
+    ['멸치볶음','1접시 30g',100,8,10,3],['어묵볶음','1접시',100,12,5,4],['잡채','1접시',250,38,5,9],['감자조림','1접시',120,22,2,3],
+    ['콩자반','1접시 30g',90,10,6,3],['메추리알 장조림','5알',100,4,8,6],['김(도시락김)','1봉',25,1,1,2],
+  ],
+  '외식·배달': [
+    ['후라이드 치킨','2조각',420,14,28,28],['양념 치킨','2조각',480,25,27,30],['피자','1조각',280,32,12,11],['햄버거','1개',500,45,25,25],
+    ['치즈버거','1개',300,33,15,13],['감자튀김','중간 1개',340,44,4,16],['핫도그','1개',300,30,10,15],['서브 샌드위치','15cm',400,48,22,12],
+    ['샌드위치(햄치즈)','1개',350,35,17,15],['초밥','10피스',450,80,20,6],['마라탕','1인분',650,50,25,40],['마라샹궈','1인분',900,40,30,68],
+    ['탕수육','1인분 200g',500,50,15,26],['양꼬치','10개',500,5,35,38],['부리또','1개',600,70,25,22],['타코','1개',200,20,9,10],
+    ['커리와 난','1인분',800,90,22,38],['샐러드(드레싱 포함)','1접시',150,12,4,10],['닭가슴살 샐러드','1접시',300,15,30,13],['포케','1그릇',550,65,30,18],
+  ],
+  '편의점': [
+    ['삼각김밥','1개',200,38,4,3],['편의점 도시락','1개',750,105,25,25],['컵밥','1개',450,75,12,11],['컵라면(큰 컵)','1개',500,70,10,20],
+    ['컵라면(작은 컵)','1개',300,42,6,12],['편의점 닭가슴살','1팩 100g',110,2,23,1.5],['편의점 샐러드','1개',120,12,5,6],['편의점 샌드위치','1개',300,30,10,16],
+    ['구운계란','2개',150,1,12,10],['핫바','1개',200,15,8,12],['바나나우유','240ml',200,30,6,6],['단백질 음료','1병',150,10,20,3],
+  ],
+  '빵·간식': [
+    ['식빵','1장',80,15,2.7,1],['베이글','1개',270,53,10,1.5],['크루아상','1개',230,26,5,12],['단팥빵','1개',280,50,7,5],
+    ['소보로빵','1개',350,50,7,14],['도넛','1개',260,30,4,14],['머핀','1개',400,50,6,20],['케이크','1조각',350,40,5,19],
+    ['쿠키','2개',160,22,2,7],['초콜릿','1개 40g',220,24,3,13],['감자칩','1봉 60g',330,32,4,21],['아이스크림(콘)','1개',250,30,4,13],
+    ['인절미','100g',230,48,5,2],['호떡','1개',230,40,4,6],['붕어빵','2개',280,52,8,4],['찐 옥수수','1개',160,34,5,2],
+    ['고구마','1개 150g',130,30,2.4,0.1],['감자(삶은)','1개 150g',115,26,3,0.1],['오트밀','40g',150,27,5,2.7],['그래놀라','50g',230,32,5,9],
+    ['시리얼+우유','1그릇',250,40,8,6],['아몬드','한 줌 30g',175,6,6,15],['땅콩버터','1큰술',95,3,4,8],['단백질바','1개',200,22,20,7],
+  ],
+  '과일·채소': [
+    ['바나나','1개',105,27,1.3,0.4],['사과','1개 200g',104,28,0.5,0.3],['귤','1개',40,10,0.6,0.1],['오렌지','1개',60,15,1.2,0.2],
+    ['딸기','10개 150g',50,12,1,0.5],['포도','1송이 200g',130,34,1.3,0.3],['수박','1조각 300g',90,23,2,0.5],['배','1/2개 200g',90,23,0.6,0.2],
+    ['키위','1개',45,11,0.8,0.4],['블루베리','1컵 150g',85,21,1,0.5],['방울토마토','10개',35,7,1.4,0.3],['아보카도','1/2개',120,6,1.5,11],
+    ['샐러드 채소','1접시',20,4,1.5,0.2],['오이','1개',25,5,1,0.2],['당근','1개',30,7,0.7,0.2],['브로콜리','100g',35,7,2.8,0.4],
+  ],
+  '우유·단백질': [
+    ['우유','200ml',125,10,6,7],['저지방 우유','200ml',90,10,6.5,2],['두유','190ml',100,8,6,5],['아몬드 음료(무가당)','190ml',30,1,1,2.5],
+    ['그릭요거트(무가당)','100g',90,4,9,4],['떠먹는 요거트(가당)','1개',110,17,4,3],['슬라이스 치즈','1장',60,1,4,4.5],['프로틴 쉐이크','1스쿱 30g',120,3,24,1.5],
+  ],
+  '음료·술': [
+    ['아메리카노','1잔',10,2,0.3,0],['카페라떼','1잔 355ml',180,14,9,9],['바닐라라떼','1잔 355ml',250,35,9,8],['카페모카','1잔 355ml',300,40,10,12],
+    ['프라푸치노(크림)','1잔',400,60,5,15],['버블티','1잔 500ml',350,65,2,9],['아이스티','355ml',100,25,0,0],['오렌지주스','200ml',90,21,1,0.2],
+    ['콜라','1캔 355ml',150,39,0,0],['제로 콜라','1캔',0,0,0,0],['사이다','1캔 355ml',140,36,0,0],['이온음료','500ml',125,31,0,0],
+    ['맥주','500ml',215,18,2,0],['소주','1병 360ml',400,0,0,0],['막걸리','1병 750ml',340,20,4,0],['와인','1잔 150ml',125,4,0,0],['하이볼','1잔',150,12,0,0],
+  ],
+};
+// 검색용 줄임말·다른 이름
+const FOOD_ALIAS = {
+  '쌀밥':'밥 흰밥 공기밥','김치찌개':'김찌','된장찌개':'된찌','순두부찌개':'순찌','부대찌개':'부찌','아메리카노':'아아 커피','카페라떼':'라떼 커피',
+  '바닐라라떼':'바라 커피','닭가슴살(삶은)':'닭가슴 닭찌찌','편의점 닭가슴살':'닭가슴','삼각김밥':'삼김','떡볶이':'떡볶 떡튀순','후라이드 치킨':'치킨 통닭',
+  '양념 치킨':'치킨','프로틴 쉐이크':'단백질 보충제 프로틴','단백질 음료':'프로틴','제로 콜라':'제로','삼겹살 구이':'삼겹 고기','목살 구이':'고기',
+  '그릭요거트(무가당)':'요거트','떠먹는 요거트(가당)':'요거트 요구르트','편의점 도시락':'도시락','감자튀김':'감튀 프렌치프라이','햄버거':'버거',
+  '토마토 스파게티':'파스타','크림 파스타':'까르보나라','마라탕':'마라','마라샹궈':'마라','소주':'술','맥주':'술','막걸리':'술','와인':'술','하이볼':'술',
+};
+const FOODS = Object.entries(FOOD_DB).flatMap(([cat, rows]) => rows.map(r => ({id:'n:'+r[0], name:r[0], serving:r[1], kcal:r[2], c:r[3], p:r[4], f:r[5], cat, alias:FOOD_ALIAS[r[0]]||''})));
+const FOOD_CATS = Object.keys(FOOD_DB);
+// 검색: 띄어쓰기 무시, 줄임말, 초성(ㄱㄴㄷ) 지원
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const cho = s => [...s].map(ch => { const c = ch.charCodeAt(0) - 0xAC00; return c>=0 && c<11172 ? CHO[Math.floor(c/588)] : ch; }).join('');
+const norm = s => String(s||'').replace(/\s+/g,'').toLowerCase();
+function searchScore(name, alias, q){
+  const n = norm(q); if(!n) return 1;
+  const nm = norm(name), al = norm(alias);
+  if(nm.startsWith(n)) return 4;
+  if(nm.includes(n)) return 3;
+  if(al.includes(n)) return 2;
+  if(/^[ㄱ-ㅎ]+$/.test(n) && cho(nm).includes(n)) return 1.5;
+  return 0;
+}
+const searchList = (list, q, nameOf=x=>x.name, aliasOf=x=>x.alias||'') => list.map(x=>[x, searchScore(nameOf(x), aliasOf(x), q)]).filter(([,s])=>s>0).sort((a,b)=>b[1]-a[1]).map(([x])=>x);
 const MEALS = [{id:'b',name:'아침'},{id:'l',name:'점심'},{id:'d',name:'저녁'},{id:'s',name:'간식'}];
 const ACT = [
   {v:1.2,   name:'거의 앉아서 지내요', d:'사무직, 이동이 적음'},
@@ -430,7 +503,7 @@ const GOALS = [
    ========================================================= */
 const KEY = 'fitnote.v1';
 const blank = () => ({ profile:null, targets:{ sets:Object.fromEntries(GROUPS.map(g=>[g.id,g.target])), cardio:150, days:4 },
-  workouts:[], foods:[], customFoods:[], weights:[], body:[] });
+  workouts:[], foods:[], customFoods:[], mealSets:[], weights:[], body:[] });
 let D = load();
 function load(){
   try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && typeof d==='object') return {...blank(), ...d, targets:{...blank().targets, ...(d.targets||{}), sets:{...blank().targets.sets, ...((d.targets||{}).sets||{})}}}; }catch(e){}
@@ -672,6 +745,8 @@ function viewDiet(){
   const c = calc(), fd = dayFood(S.date), burned = dayBurn(S.date);
   const goal = c ? c.target + burned : 2000, left = goal - fd.sum.kcal;
   let h = `<h1 class="page">식단 · 칼로리</h1><p class="sub">먹은 음식을 끼니별로 기록해요.</p>${dateNav()}`;
+  const prevN = dayFood(addDays(S.date,-1)).items.length;
+  if(prevN) h += `<button class="btn block" style="margin-bottom:12px" data-act="copyPrev">↻ 전날 식단 그대로 가져오기 <span class="muted small">(${prevN}개)</span></button>`;
   if(c){
     h += `<div class="card"><div class="hero">${ring(fd.sum.kcal, goal, left<0?'var(--fat)':'var(--accent)', 118, Math.abs(Math.round(left)).toLocaleString(), left<0?'kcal 초과':'kcal 남음')}
       <div class="small">
@@ -685,17 +760,17 @@ function viewDiet(){
   }
   for(const m of MEALS){
     const items = fd.items.filter(f=>f.meal===m.id), sum = items.reduce((a,f)=>a+f.kcal,0);
-    h += `<h2 class="sec"><span>${m.name} <small class="num">${Math.round(sum)} kcal</small></span><button class="chip add" data-act="pickFood" data-meal="${m.id}">+ 추가</button></h2>
+    h += `<h2 class="sec"><span>${m.name} <small class="num">${Math.round(sum)} kcal</small></span><span>${items.length?`<button class="chip" data-act="saveSet" data-meal="${m.id}">세트로 저장</button> `:''}<button class="chip add" data-act="pickFood" data-meal="${m.id}">+ 추가</button></span></h2>
       <div class="card">${items.length ? items.map(f=>`<div class="item"><div class="grow"><b>${esc(f.name)}</b><span>${esc(f.serving)} × ${f.qty} · 탄 ${Math.round(f.c)} · 단 ${Math.round(f.p)} · 지 ${Math.round(f.f)}g</span></div>
         <div class="r num small">${Math.round(f.kcal)}kcal</div><button class="x" data-act="delF" data-id="${f.id}" aria-label="삭제">×</button></div>`).join('') : `<div class="empty" style="padding:12px">아직 기록이 없어요.</div>`}</div>`;
   }
-  h += `<p class="foot">음식 칼로리는 일반적인 1회 제공량 기준의 대략적인 값이에요. 정확한 값은 직접 음식 등록으로 넣을 수 있어요.</p>`;
+  h += `<p class="foot">음식 칼로리는 일반적인 1회 제공량 기준의 대략적인 값이에요. 검색은 줄임말(김찌·아아·삼김)과 초성(ㄱㅊㅉㄱ)도 돼요. 자주 먹는 조합은 ‘세트로 저장’해 두면 한 번에 넣을 수 있어요.</p>`;
   return h;
 }
 
 function viewLibrary(){
   const q = S.libQ.trim();
-  const list = EX.filter(e=>(S.libG==='all' || e.g===S.libG || (S.libG!=='cardio' && e.s.includes(S.libG) && e.kind!=='c')) && (!q || e.name.includes(q) || e.eq.includes(q)));
+  const list = EX.filter(e=>(S.libG==='all' || e.g===S.libG || (S.libG!=='cardio' && e.s.includes(S.libG) && e.kind!=='c')) && (!q || searchScore(e.name, e.eq, q)>0));
   return `<h1 class="page">운동법</h1><p class="sub">부위별로 동작과 주의할 점을 알려 드려요.</p>
     <input class="inp" id="libQ" placeholder="운동 이름이나 기구로 찾기" value="${esc(S.libQ)}" style="margin-bottom:10px">
     <div class="scroller">${[['all','전체'],...GROUPS.map(g=>[g.id,g.name]),['cardio','유산소']].map(([v,n])=>`<button class="chip ${S.libG===v?'on':''}" data-act="libG" data-g="${v}">${n}</button>`).join('')}</div>
@@ -814,7 +889,7 @@ function logWeight(kg){
 function openExPicker(){
   let g = 'all', q = '';
   const draw = () => {
-    const list = EX.filter(e=>(g==='all'||e.g===g) && (!q||e.name.includes(q)));
+    const list = searchList(EX.filter(e=>g==='all'||e.g===g||(g==='cardio'&&e.kind==='c')), q, e=>e.name, e=>e.eq);
     $('#exList').innerHTML = list.map(e=>`<button class="item" style="width:100%;text-align:left" data-act="log" data-ex="${e.id}"><div class="grow"><b>${esc(e.name)}</b><span>${e.kind==='c'?'유산소':GNAME[e.g]} · ${esc(e.eq)}</span></div><span class="chip add">기록</span></button>`).join('') || '<div class="empty">찾는 운동이 없어요.</div>';
     document.querySelectorAll('#exG .chip').forEach(c=>c.classList.toggle('on', c.dataset.g===g));
   };
@@ -891,23 +966,36 @@ function openExInfo(exId){
 function openFoodPicker(meal){
   let cat = 'recent', q = '';
   const all = () => [...D.customFoods.map(f=>({...f, custom:true})), ...FOODS];
-  const recentIds = () => { const seen = new Set(), out = []; for(const f of [...D.foods].reverse()){ const k = f.ref||f.name; if(!seen.has(k)){ seen.add(k); const src = all().find(x=>x.id===f.ref) || {id:'', name:f.name, serving:f.serving, kcal:f.kcal/f.qty, c:f.c/f.qty, p:f.p/f.qty, f:f.f/f.qty}; out.push(src); } if(out.length>=12) break; } return out; };
+  const recentIds = () => { const seen = new Set(), out = []; for(const f of [...D.foods].reverse()){ const k = f.name; if(!seen.has(k)){ seen.add(k); const src = all().find(x=>x.id===f.ref) || all().find(x=>x.name===f.name) || {id:'', name:f.name, serving:f.serving, kcal:f.kcal/f.qty, c:f.c/f.qty, p:f.p/f.qty, f:f.f/f.qty}; out.push(src); } if(out.length>=12) break; } return out; };
+  const drawSets = () => {
+    $('#fdList').innerHTML = D.mealSets.length ? D.mealSets.map((st,i)=>`<div class="item"><button class="grow" style="text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit" data-set="${i}"><b>${esc(st.name)}</b><span>${st.items.map(x=>esc(x.name)+(x.qty!==1?' ×'+x.qty:'')).join(', ')}</span></button>
+      <div class="r num small">${Math.round(st.items.reduce((a,x)=>a+x.kcal,0))}kcal</div><button class="chip add" data-set="${i}">넣기</button><button class="x" data-delset="${i}" aria-label="세트 삭제">×</button></div>`).join('')
+      : `<div class="empty">저장한 세트가 없어요. 식단 화면에서 끼니 옆 ‘세트로 저장’을 눌러 만들 수 있어요.</div>`;
+    $('#fdList').onclick = e => {
+      const d = e.target.closest('[data-delset]'); if(d){ const st = D.mealSets[+d.dataset.delset]; if(confirm(`‘${st.name}’ 세트를 지울까요?`)){ D.mealSets.splice(+d.dataset.delset,1); save(); drawSets(); } return; }
+      const b = e.target.closest('[data-set]'); if(!b) return; const st = D.mealSets[+b.dataset.set];
+      for(const x of st.items) D.foods.push({...x, id:uid(), date:S.date, meal});
+      save(); closeSheet(); render(); toast(`‘${st.name}’ ${st.items.length}개를 넣었어요.`);
+    };
+    document.querySelectorAll('#fdCat .chip').forEach(c=>c.classList.toggle('on', c.dataset.c==='sets'));
+  };
   const draw = () => {
-    let list = q ? all().filter(f=>f.name.includes(q)) : cat==='recent' ? recentIds() : cat==='custom' ? all().filter(f=>f.custom) : FOODS.filter(f=>f.cat===cat);
+    if(cat==='sets' && !q) return drawSets();
+    let list = q ? searchList(all(), q) : cat==='recent' ? recentIds() : cat==='custom' ? all().filter(f=>f.custom) : FOODS.filter(f=>f.cat===cat);
     $('#fdList').innerHTML = list.length ? list.map((f,i)=>`<button class="item" style="width:100%;text-align:left" data-pick="${i}"><div class="grow"><b>${esc(f.name)}${f.custom?' <span class="chip" style="padding:1px 6px;font-size:11px">내 음식</span>':''}</b><span>${esc(f.serving)} · 탄 ${Math.round(f.c)} · 단 ${Math.round(f.p)} · 지 ${Math.round(f.f)}g</span></div><div class="r num small">${Math.round(f.kcal)}kcal</div></button>`).join('')
       : `<div class="empty">${cat==='recent'&&!q?'최근 먹은 음식이 없어요. 분류에서 골라 보세요.':cat==='custom'&&!q?'직접 등록한 음식이 없어요.':'찾는 음식이 없어요. 아래에서 직접 등록할 수 있어요.'}</div>`;
     $('#fdList').onclick = e => { const b = e.target.closest('[data-pick]'); if(b) openQty(meal, list[+b.dataset.pick]); };
     document.querySelectorAll('#fdCat .chip').forEach(c=>c.classList.toggle('on', c.dataset.c===cat && !q));
   };
   openSheet(`<h3>${MEALS.find(m=>m.id===meal).name}에 뭘 드셨나요?</h3><p class="sub">${fmtDay(S.date)}</p>
-    <input class="inp" id="fdQ" placeholder="음식 이름 검색 (예: 닭가슴살)" style="margin-bottom:8px">
-    <div class="scroller" id="fdCat">${[['recent','최근'],...FOOD_CATS.map(c=>[c,c]),['custom','내 음식']].map(([v,n])=>`<button class="chip" data-c="${v}">${n}</button>`).join('')}</div>
+    <input class="inp" id="fdQ" placeholder="검색 (예: 김치찌개 · 김찌 · ㄱㅊㅉㄱ)" style="margin-bottom:8px">
+    <div class="scroller" id="fdCat">${[['recent','최근'],...(D.mealSets.length?[['sets','★ 세트']]:[]),...FOOD_CATS.map(c=>[c,c]),['custom','내 음식']].map(([v,n])=>`<button class="chip" data-c="${v}">${n}</button>`).join('')}</div>
     <div class="card" id="fdList" style="margin-top:6px;padding:4px 14px"></div>
     <button class="btn block" style="margin-top:12px" id="fdNew">+ 목록에 없는 음식 직접 등록</button>`);
   $('#fdQ').oninput = e => { q = e.target.value.trim(); draw(); };
   $('#fdCat').onclick = e => { const b = e.target.closest('.chip'); if(b){ cat = b.dataset.c; q=''; $('#fdQ').value=''; draw(); } };
   $('#fdNew').onclick = () => openCustomFood(meal);
-  if(!recentIds().length) cat = FOOD_CATS[0];
+  if(!recentIds().length) cat = D.mealSets.length ? 'sets' : FOOD_CATS[0];
   draw();
 }
 function openQty(meal, f){
@@ -1189,6 +1277,21 @@ document.addEventListener('click', e => {
     case 'delW': if(confirm('이 운동 기록을 지울까요?')){ D.workouts = D.workouts.filter(w=>w.id!==t.dataset.id); save(); render(); } break;
     case 'delF': D.foods = D.foods.filter(f=>f.id!==t.dataset.id); save(); render(); toast('삭제했어요.'); break;
     case 'pickFood': openFoodPicker(t.dataset.meal); break;
+    case 'copyPrev': {
+      const prev = dayFood(addDays(S.date,-1)).items; if(!prev.length) break;
+      const cur = dayFood(S.date).items.length;
+      if(!confirm(cur ? `이 날에 이미 ${cur}개가 있어요. 전날 식단 ${prev.length}개를 더 넣을까요?` : `전날 식단 ${prev.length}개를 이 날에 그대로 넣을까요?`)) break;
+      for(const f of prev) D.foods.push({...f, id:uid(), date:S.date});
+      save(); render(); toast(`전날 식단 ${prev.length}개를 넣었어요. 안 먹은 건 × 로 지우면 돼요.`); break; }
+    case 'saveSet': {
+      const meal = t.dataset.meal, items = dayFood(S.date).items.filter(f=>f.meal===meal); if(!items.length) break;
+      const mName = MEALS.find(m=>m.id===meal).name;
+      const name = (prompt(`이 ${mName} 조합(${items.length}개)을 세트로 저장해요. 이름을 정해 주세요.`, `내 ${mName}`) || '').trim().slice(0,20);
+      if(!name) break;
+      const set = {id:uid(), name, items:items.map(({id,date,meal,...x})=>x)};
+      const i = D.mealSets.findIndex(s=>s.name===name);
+      if(i>=0){ if(!confirm(`‘${name}’ 세트가 이미 있어요. 바꿀까요?`)) break; D.mealSets[i] = set; } else D.mealSets.push(set);
+      save(); toast(`‘${name}’ 세트를 저장했어요. + 추가 → ★ 세트에서 한 번에 넣을 수 있어요.`); break; }
     case 'editProfile': openProfile(false); break;
     case 'addWeight': {
       const v = prompt('오늘 체중(kg)을 입력해 주세요.', D.profile?.weight || '');
