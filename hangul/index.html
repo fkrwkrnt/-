@@ -429,8 +429,10 @@ function say(x){
   if(!D.set.voice || !window.speechSynthesis) return;
   clearTimeout(say.t);
   try{
-    // 말하는 중에 바로 cancel→speak 하면 크롬에서 소리가 빠져요. 잠깐 쉬었다 말해요.
-    if(speechSynthesis.speaking || speechSynthesis.pending){ speechSynthesis.cancel(); say.t = setTimeout(()=>speakNow(parts), 150); }
+    const busy = speechSynthesis.speaking || speechSynthesis.pending;
+    if(IOS){ if(busy) speechSynthesis.cancel(); speakNow(parts); }   // 아이폰·아이패드: 누른 순간 바로 말해야 소리가 나요
+    // 안드로이드 크롬은 cancel 직후 바로 말하면 소리가 빠져요. 잠깐 쉬었다 말해요.
+    else if(busy){ speechSynthesis.cancel(); say.t = setTimeout(()=>speakNow(parts), 150); }
     else speakNow(parts);
   }catch(e){ TTS.err = String(e && e.message || e); }
 }
@@ -439,12 +441,26 @@ function showCap(parts){
   const c = document.getElementById('pCap'); if(!c) return;
   if(ttsBad() && !$('#play').hidden){ c.textContent = '🗣️ 읽어 주세요: ' + parts.map(p=>p[0]).join(' '); c.hidden = false; } else c.hidden = true;
 }
-// 첫 터치 때 소리 잠금 풀기 (아이폰은 사용자가 누른 순간에만 소리를 낼 수 있어요)
-document.addEventListener('pointerdown', function unlock(){
-  document.removeEventListener('pointerdown', unlock, true);
-  try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); }catch(e){}
-  try{ if(window.speechSynthesis && !speechSynthesis.speaking){ const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } }catch(e){}
-}, true);
+// 소리 잠금 풀기: 아이폰은 무음(진동) 모드면 웹 소리가 꺼져요.
+// 화면을 누를 때 아주 짧은 무음 오디오를 재생해 '미디어 재생' 모드로 바꾸면 무음 모드에서도 들려요.
+const AUD = {el:null, ok:false};
+function silentWav(){
+  const n = 1600, b = new ArrayBuffer(44+n), v = new DataView(b), w = (o,str) => [...str].forEach((c,i)=>v.setUint8(o+i, c.charCodeAt(0)));
+  w(0,'RIFF'); v.setUint32(4, 36+n, true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,8000,true); v.setUint32(28,8000,true); v.setUint16(32,1,true); v.setUint16(34,8,true); w(36,'data'); v.setUint32(40,n,true);
+  for(let i=0;i<n;i++) v.setUint8(44+i,128);
+  return URL.createObjectURL(new Blob([b], {type:'audio/wav'}));
+}
+function unlockAudio(){
+  try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
+  try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state !== 'running') AC.resume(); }catch(e){}
+  if(AUD.ok) return;
+  try{
+    if(!AUD.el){ AUD.el = new Audio(silentWav()); AUD.el.setAttribute('playsinline',''); AUD.el.preload = 'auto'; }
+    const pr = AUD.el.play(); if(pr && pr.then) pr.then(()=>{ AUD.ok = true; }).catch(()=>{});
+  }catch(e){}
+}
+['pointerdown','touchend','click'].forEach(ev => document.addEventListener(ev, unlockAudio, {capture:true, passive:true}));
 function openExternal(){
   const url = location.href;
   if(/KAKAOTALK/i.test(UA)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
@@ -616,10 +632,10 @@ function ttsReport(){
   const res = r==='ok' ? '✅ 소리를 냈어요. 그래도 안 들리면 볼륨과 무음 모드를 확인해 주세요.' : r==='wait' ? '⏳ 확인 중…' : `❌ 소리가 나지 않았어요${TTS.err ? ` (${esc(TTS.err)})` : ''}.`;
   const tips = [];
   if(INAPP || !window.speechSynthesis) tips.push(`앱 안 브라우저예요. <button class="btn blu sm" data-act="openExt">${ANDROID?'크롬으로':'Safari로'} 열기</button>`);
-  if(IOS) tips.push('아이폰: 옆면 무음 스위치를 끄고 볼륨을 올려 주세요. 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성에서 한국어·영어 음성을 받아 두면 좋아요.');
+  if(IOS) tips.push('아이폰: 볼륨 버튼으로 소리를 올려 주세요. 그래도 안 들리면 무음 모드를 잠깐 끄고 다시 해 보세요. 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어에서 ‘유나’를 받아 두면 좋아요.');
   if(ANDROID) tips.push('안드로이드: 설정 → 일반(또는 접근성) → 글자 읽어주기(TTS) → 기본 엔진을 Google로, 한국어·영어 음성 데이터를 설치해 주세요. 미디어 볼륨도 확인해 주세요.');
   return `<ul class="diag"><li><b>${res}</b></li>
-    <li>브라우저: ${INAPP ? '앱 안 브라우저 (카카오톡 등)' : '일반 브라우저'} · 읽어 주기 ${window.speechSynthesis ? '지원' : '<b>미지원</b>'}</li>
+    <li>기기: ${IOS ? '아이폰·아이패드' : ANDROID ? '안드로이드' : '컴퓨터'} · ${INAPP ? '앱 안 브라우저 (카카오톡 등)' : '일반 브라우저'} · 읽어 주기 ${window.speechSynthesis ? '지원' : '<b>미지원</b>'} · 미디어 모드 ${AUD.ok ? '켜짐' : '꺼짐'}</li>
     <li>음성 ${vs.length}개 · 한국어 ${koVoice ? '있음 ('+esc(koVoice.name)+')' : '<b>못 찾음</b>'} · 영어 ${enVoice ? '있음 ('+esc(enVoice.name)+')' : '<b>못 찾음</b>'}</li>
     ${tips.map(t=>`<li>💡 ${t}</li>`).join('')}</ul>`;
 }
