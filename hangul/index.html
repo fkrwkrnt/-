@@ -410,24 +410,46 @@ const INAPP = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|BAND\/
 const ANDROID = /Android/i.test(UA), IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
 const TTS = {started:false, err:'', keep:[]};
 const ttsBad = () => !window.speechSynthesis || (INAPP && ANDROID) || !!TTS.err || !D.set.voice;
+// 한 덩이씩 차례로 말해요. [문장, 언어, 쉬는 시간(ms), 속도 배율]
 function speakNow(parts){
-  // 만든 말 묶음을 붙잡아 둬요 (크롬이 중간에 버리는 문제 방지)
-  TTS.keep = parts.map(([t, l]) => { const u = new SpeechSynthesisUtterance(t), en = l==='en';
-    u.lang = en ? 'en-US' : 'ko-KR'; u.rate = D.set.rate * (en ? .9 : 1); u.pitch = 1.1; u.volume = 1;
+  const run = TTS.run = (TTS.run||0) + 1;
+  TTS.keep = parts.map(([t, l, gap, sp]) => { const u = new SpeechSynthesisUtterance(t), en = l==='en';
+    u.lang = en ? 'en-US' : 'ko-KR'; u.rate = D.set.rate * (en ? .9 : .92) * (sp || 1); u.pitch = en ? 1.1 : 1.25; u.volume = 1;
     const v = en ? enVoice : koVoice; if(v) try{ u.voice = v; }catch(e){}
     u.onstart = () => { TTS.started = true; TTS.err = ''; };
     u.onerror = e => { if(e.error && !/interrupted|canceled/.test(e.error)){ TTS.err = e.error; showCap(parts); } };
-    return u; });
+    u._gap = gap || 0; return u; });
   try{ speechSynthesis.resume(); }catch(e){}
-  for(const u of TTS.keep) speechSynthesis.speak(u);
+  // 쉬는 시간이 없으면 한꺼번에 줄 세우고, 있으면 하나 끝날 때마다 잠깐 쉬고 다음 말을 해요
+  if(!TTS.keep.some(u=>u._gap)){ for(const u of TTS.keep) speechSynthesis.speak(u); return; }
+  const list = TTS.keep; TTS.active = true;
+  const go = i => {
+    if(run !== TTS.run || i >= list.length){ if(run === TTS.run) TTS.active = false; return; }
+    const u = list[i]; let done = false;
+    const next = () => { if(done) return; done = true; clearTimeout(guard); setTimeout(()=>go(i+1), u._gap); };
+    u.onend = next;
+    const guard = setTimeout(next, 900 + u.text.length*500);   // onend가 안 오는 기기 대비
+    speechSynthesis.speak(u);
+  };
+  go(0);
 }
+// 학습지 선생님처럼 또박또박: "공… 룡… 공룡!"
+const sylls = w => [...w].map((ch,i,a)=>[ch, 'ko', i<a.length-1 ? 500 : 650, .75]);
+const slowWord = w => [...sylls(w), [w, 'ko', 900, .9]];                 // 한 번: 한 글자씩 → 낱말
+const learnWord = w => [...slowWord(w), ...slowWord(w), [w, 'ko', 0, .9]];   // 세 번 듣기
+const PRAISE = ['딩동댕! 맞았어요!','우와, 잘했어요!','정답이에요!','참 잘했어요!','최고예요!'];
+const AGAIN = ['다시 한번 찾아볼까요?','괜찮아요. 다시 해 봐요!','음, 다시 잘 보세요.'];
+const asParts = x => !x ? [] : typeof x === 'string' ? [[x,'ko']] : x;
+const speaking = () => !!(window.speechSynthesis && D.set.voice && !ttsBad() && (TTS.active || speechSynthesis.speaking || speechSynthesis.pending));
+// 말이 끝날 때까지 기다렸다가 다음으로 (최소 min, 최대 max)
+function afterSpeech(cb, min=1200, max=7000){ const t0 = Date.now(); const tick = () => { if(!G) return; const el = Date.now()-t0; if(el >= max || (el >= min && !speaking())) cb(); else setTimeout(tick, 200); }; setTimeout(tick, 250); }
 // say('문장') 또는 say([['apple','en'],['어디 있어?','ko']])
 function say(x){
   if(!x || !x.length) return;
   const parts = typeof x === 'string' ? [[x,'ko']] : x;
   showCap(parts);
   if(!D.set.voice || !window.speechSynthesis) return;
-  clearTimeout(say.t);
+  clearTimeout(say.t); TTS.run = (TTS.run||0) + 1; TTS.active = false;
   try{
     const busy = speechSynthesis.speaking || speechSynthesis.pending;
     if(IOS){ if(busy) speechSynthesis.cancel(); speakNow(parts); }   // 아이폰·아이패드: 누른 순간 바로 말해야 소리가 나요
@@ -439,7 +461,7 @@ function say(x){
 // 소리가 안 나는 환경이면 놀이 화면에 '아빠가 읽어 주세요' 자막을 띄워요
 function showCap(parts){
   const c = document.getElementById('pCap'); if(!c) return;
-  if(ttsBad() && !$('#play').hidden){ c.textContent = '🗣️ 읽어 주세요: ' + parts.map(p=>p[0]).join(' '); c.hidden = false; } else c.hidden = true;
+  if(ttsBad() && !$('#play').hidden){ c.textContent = '🗣️ 읽어 주세요: ' + parts.map(p=>p[0]+(p[2]>0 && p[2]<900 ? '' : ' ')).join('').trim(); c.hidden = false; } else c.hidden = true;
 }
 // 소리 잠금 풀기: 아이폰은 무음(진동) 모드면 웹 소리가 꺼져요.
 // 화면을 누를 때 아주 짧은 무음 오디오를 재생해 '미디어 재생' 모드로 바꾸면 무음 모드에서도 들려요.
@@ -512,7 +534,7 @@ function stampKid(id, quiet){
   if(D.att[d].includes(id)) return false;
   D.att[d].push(id); save();
   if(!quiet){ const k = D.kids.find(x=>x.id===id); sfx.stamp(); const fx = document.createElement('div'); fx.className='stampfx'; fx.innerHTML = `${k.av}<br>출석!`; document.body.appendChild(fx); setTimeout(()=>fx.remove(), 1000); setTimeout(()=>{ confetti(18); sfx.win(); }, 300);
-    const st = streak(id); say(`${k.name}, 출석 완료!${st>=2 ? ` ${st}일 연속이야!` : ''}`); }
+    const st = streak(id); say(`${k.name}, 출석 도장 쾅! 오늘도 만나서 반가워요.${st>=2 ? ` ${st}일 연속이에요!` : ''}`); }
   return true;
 }
 
@@ -756,7 +778,7 @@ function finish(extra={}, msg){
     <p class="muted" style="margin:0 0 6px">${esc(k.name)}에게 새 스티커!</p><div class="stick">${st}</div>
     ${newAtt?'<p class="small" style="font-weight:800">✅ 오늘 출석 도장도 찍었어요</p>':''}
     <div class="grid2" style="margin-top:18px;width:min(86vw,380px)"><button class="btn red" id="rAgain">한 번 더</button><button class="btn white" id="rOut">그만할래요</button></div></div>`;
-  sfx.win(); confetti(30); setSay(msg || (s.stars>=2 ? `${k.name}, 정말 잘했어!` : `${k.name}, 끝까지 해서 멋져!`));
+  sfx.win(); confetti(30); setSay(msg || (s.stars>=2 ? `참 잘했어요! ${k.name}, 최고예요!` : `끝까지 열심히 했어요. ${k.name}, 멋져요!`));
   const gid = G.gid, mode = G.mode;
   $('#rAgain').onclick = () => startGame(gid, mode);
   $('#rOut').onclick = stopGame;
@@ -787,57 +809,57 @@ const GEN = {
     const t = pickT(UP, weak, used); used.add(t); const up = lv===2 || Math.random()<.5;   // up: 대문자 보고 소문자 찾기
     const lc = t.toLowerCase(), ds = (LIKE[lc] ? [...LIKE[lc]] : []).concat(sample(UP,3,[t]).map(c=>c.toLowerCase())).filter((c,i,a)=>c!==lc && a.indexOf(c)===i).slice(0, lv===2?2:3);
     const opts = shuffle([lc, ...ds]);
-    return {key:t, say:[[t,'en'],[up?'의 소문자 짝꿍은?':'의 대문자 짝꿍은?','ko']], after:[[t,'en']],
+    return {key:t, say:[[t,'en'],[up?'의 소문자 짝꿍은 누구일까요?':'의 대문자 짝꿍은 누구일까요?','ko']], after:[[t,'en']],
       prompt:`<div class="bigl">${up ? t : lc}</div><div class="ask">${up?'소문자':'대문자'} 짝꿍을 찾아요</div>`, cols:opts.length, choices:opts.map(o=>({ok:o===lc, html: up ? o : o.toUpperCase()}))};
   },
   en_first(lv, used, weak){
     const cands = EW.filter(x=>!used.has(x.w)), wk = cands.filter(x=>weak.includes(x.w[0].toUpperCase()));
     const t = (wk.length && Math.random()<.4) ? pick(wk) : pick(cands); used.add(t.w);
     const L = t.w[0].toUpperCase(), opts = shuffle([L, ...sample(UP, lv===2?2:3, [L])]), show = x => lv===3 ? x.toLowerCase() : x;
-    return {key:L, say:[[t.w,'en'],['무슨 글자로 시작할까?','ko']], after:[[`${L}. ${t.w}!`,'en']],
+    return {key:L, say:[[t.w,'en'],['무슨 글자로 시작할까요?','ko']], after:[[`${L}. ${t.w}!`,'en']],
       prompt:`<div class="pic">${t.e}</div><div class="word" style="font-size:44px">${t.w}</div><div class="ask">첫 글자를 찾아요</div>`, cols:opts.length, choices:opts.map(o=>({ok:o===L, html:show(o)}))};
   },
   en_read(lv, used){
     const pool = lv===2 ? EW3 : EW, t = pick(pool.filter(x=>!used.has(x.w))); used.add(t.w);
     const opts = shuffle([t, ...sample(EW.filter(x=>x.w!==t.w && x.w[0]!==t.w[0]), lv===2?2:3)]);
-    return {key:t.w, say:'이 영어 단어는 뭘까? 그림을 찾아요', after:[[t.w,'en']], prompt:`<div class="word" style="font-family:system-ui,sans-serif">${t.w}</div><div class="ask">무엇일까요?</div>`, cols:opts.length, choices:opts.map(o=>({ok:o===t, html:o.e}))};
+    return {key:t.w, say:'이 영어 단어는 무엇일까요? 그림을 찾아 보세요.', after:[[t.w,'en']], prompt:`<div class="word" style="font-family:system-ui,sans-serif">${t.w}</div><div class="ask">무엇일까요?</div>`, cols:opts.length, choices:opts.map(o=>({ok:o===t, html:o.e}))};
   },
   n_count(lv, used, weak){
     const mx = lv===1 ? 5 : 10, cand = range(1, mx).filter(x=>!used.has(x)), n = +pickT(cand.length?cand:range(1,mx), weak, new Set()); used.add(String(n));
     const [e, nm] = pick(OBJ), opts = shuffle([n, ...near(n, 1, mx, lv===1?2:3)]);
-    return {key:String(n), say:`${nm}${josa(nm,'이','가')} 몇 개일까? 하나씩 세어 봐요`, after:`${CNT[n]} 개!`, prompt:objs(e, n)+`<div class="ask">몇 개일까?</div>`,
+    return {key:String(n), say:`${nm}${josa(nm,'이','가')} 몇 개일까요? 손가락으로 하나씩 세어 봐요.`, after:`${CNT[n]} 개예요!`, prompt:objs(e, n)+`<div class="ask">몇 개일까?</div>`,
       cols:opts.length, choices:opts.map(o=>({ok:o===n, html:o}))};
   },
   n_find(lv, used, weak){
     const pool = lv===1 ? range(1,5) : lv===2 ? range(0,10) : range(10,20), t = pickT(pool, weak, used); used.add(t);
     const opts = shuffle([+t, ...near(+t, +pool[0], +pool[pool.length-1], lv===1?2:3)]).map(String), listen = lv>=2;
-    return {key:t, say: listen ? `숫자 ${numSay(+t)}, 어디 있을까?` : '똑같은 숫자를 찾아요', after:numSay(+t),
+    return {key:t, say: listen ? `숫자 ${numSay(+t)}, 어디 있을까요?` : '똑같은 숫자를 찾아 볼까요?', after:numSay(+t),
       prompt: listen ? `<button class="sayb" data-resay>🔊</button><div class="ask">들은 숫자를 찾아요</div>` : `<div class="bigl">${t}</div><div class="ask">똑같은 숫자는 어디?</div>`,
       cols:opts.length, choices:opts.map(o=>({ok:o===t, html:o}))};
   },
   n_more(lv){
     const mx = lv===1 ? 5 : 9; let a, b; do { a = 1+rand(mx); b = 1+rand(mx); } while(Math.abs(a-b) < (lv===1?2:1));
     const fewer = lv===3 && Math.random()<.5, ans = fewer ? Math.min(a,b) : Math.max(a,b), [e] = pick(OBJ);
-    return {key:'more', say: fewer ? '어느 쪽이 더 적을까?' : '어느 쪽이 더 많을까?', after:`${CNT[ans]} 개가 더 ${fewer?'적어요':'많아요'}!`,
+    return {key:'more', say: fewer ? '어느 쪽이 더 적을까요?' : '어느 쪽이 더 많을까요?', after:`${CNT[ans]} 개가 더 ${fewer?'적어요':'많아요'}!`,
       prompt:`<div class="pic" style="font-size:64px">${fewer?'🤏':'🙌'}</div><div class="ask">어느 쪽이 더 ${fewer?'적을까':'많을까'}?</div>`, cols:2,
       choices:[a,b].map(n=>({ok:n===ans, html:objs(e, n, 'grp')}))};
   },
   n_next(lv, used){
     let a, step, ans; do { step = lv===3 && Math.random()<.35 ? -1 : 1; a = step>0 ? 1+rand(lv===2?6:16) : 4+rand(lv===2?6:16); ans = a+step*3; } while(used.has(String(ans)) && Math.random()<.8);
     used.add(String(ans)); const seq = [a, a+step, a+step*2], opts = shuffle([ans, ...near(ans, 0, 20, lv===2?2:3)]);
-    return {key:String(ans), say:`${seq.map(numSay).join(', ')}, 그 다음은?`, after:`${numSay(ans)}!`,
+    return {key:String(ans), say:`${seq.map(numSay).join(', ')}, 그 다음은 뭘까요?`, after:`${numSay(ans)}${josa(numSay(ans),'이에요','예요')}!`,
       prompt:`<div class="eq e4">${seq.map(x=>`<b>${x}</b>`).join('')}<b class="q">?</b></div><div class="ask">${step>0?'다음 숫자는?':'거꾸로 세면 다음은?'}</div>`, cols:opts.length, choices:opts.map(o=>({ok:o===ans, html:o}))};
   },
   n_add(lv, used){
     const mx = lv===2 ? 5 : 10; let a, b; do { a = 1+rand(mx-1); b = 1+rand(mx-a); } while(used.has(a+'+'+b) && Math.random()<.9); used.add(a+'+'+b);
     const s = a+b, [e] = pick(OBJ), opts = shuffle([s, ...near(s, 1, mx+2, lv===2?2:3)]);
-    return {key:String(s), say:`${numSay(a)} 더하기 ${numSay(b)}는?`, after:`${numSay(s)}!`,
+    return {key:String(s), say:`${numSay(a)} 더하기 ${numSay(b)}는 얼마일까요?`, after:`${numSay(s)}${josa(numSay(s),'이에요','예요')}!`,
       prompt:`<div class="eq"><b>${a}</b>+<b>${b}</b>=<b class="q">?</b></div><div class="addobjs">${objs(e,a,'grp')}<span>+</span>${objs(e,b,'grp')}</div>`, cols:opts.length, choices:opts.map(o=>({ok:o===s, html:o}))};
   },
   listen(lv, used){
     const pool = lv===1 ? W.slice(0,48) : W, t = pick(pool.filter(x=>!used.has(x.w))); used.add(t.w);
     const opts = shuffle([t, ...sample(pool.filter(x=>x.w!==t.w), lv===1?2:3)]);
-    return {key:t.w, say:[[t.w,'ko'],[t.w,'ko'],[t.w,'ko']], after:t.w, prompt:`<button class="sayb" data-resay>🔊</button><div class="ask">잘 듣고 찾아요!</div>`,
+    return {key:t.w, say:learnWord(t.w), after:slowWord(t.w), prompt:`<button class="sayb" data-resay>🔊</button><div class="ask">잘 듣고 찾아요!</div>`,
       cols: opts.length, choices: opts.map(o=>({ok:o===t, html:`${o.e}${lv>=2?`<small>${o.w}</small>`:''}`}))};
   },
   same(lv, used, weak){
@@ -846,13 +868,13 @@ const GEN = {
     let ds; if(lv===3){ const x = dec(t); ds = shuffle([...['ㅏ','ㅓ','ㅗ','ㅜ','ㅣ'].filter(v=>v!==x.v).map(v=>syl(x.c,v)).slice(0,2), ...sample(CONS.filter(c=>c!==x.c),1).map(c=>syl(c,x.v))]); }
     else ds = sample(pool, lv===1?2:3, [t]);
     const opts = shuffle([t, ...ds]);
-    return {key:t, say:'똑같은 글자를 찾아요', after:speakOf(t), prompt:`<div class="bigl">${t}</div><div class="ask">똑같은 글자는 어디 있을까?</div>`, cols:opts.length, choices:opts.map(o=>({ok:o===t, html:o}))};
+    return {key:t, say:'똑같은 글자를 찾아 볼까요?', after:speakOf(t), prompt:`<div class="bigl">${t}</div><div class="ask">똑같은 글자는 어디 있을까?</div>`, cols:opts.length, choices:opts.map(o=>({ok:o===t, html:o}))};
   },
   first(lv, used, weak){
     const cands = WBASIC.filter(x=>!used.has(x.w)), wk = cands.filter(x=>weak.includes(dec(x.w).c));
     const t = (wk.length && Math.random()<.4) ? pick(wk) : pick(cands.length?cands:WBASIC); used.add(t.w);
     const c = dec(t.w).c, opts = shuffle([c, ...sample(CONS, lv===2?2:3, [c])]);
-    return {key:c, say:[[t.w,'ko'],[t.w,'ko'],[t.w,'ko']], after:`${t.w}, ${NAME[c]}!`, prompt:`<div class="pic">${t.e}</div><div class="word" style="font-size:44px">${lv===2?`<span style="color:var(--red)">${t.w[0]}</span>${t.w.slice(1)}`:t.w}</div><div class="ask">첫소리를 찾아요</div>`,
+    return {key:c, say:learnWord(t.w), after:[[t.w,'ko',300,.9], [`${NAME[c]}${c==='ㄹ'?'로':'으로'} 시작해요!`,'ko']], prompt:`<div class="pic">${t.e}</div><div class="word" style="font-size:44px">${lv===2?`<span style="color:var(--red)">${t.w[0]}</span>${t.w.slice(1)}`:t.w}</div><div class="ask">첫소리를 찾아요</div>`,
       cols:opts.length, choices:opts.map(o=>({ok:o===c, html:`${o}<small>${NAME[o]}</small>`}))};
   },
   build(lv, used, weak){
@@ -860,12 +882,12 @@ const GEN = {
     let c, v, s, tries = 0; do { c = pickT(CONS, weak, new Set()); v = pick(vs); s = syl(c,v); } while(used.has(s) && tries++<20); used.add(s);
     const ds = new Set(); while(ds.size < (lv===2?2:3)){ const alt = Math.random()<.5 ? syl(c, pick(vs.filter(x=>x!==v))) : syl(pick(CONS.filter(x=>x!==c)), v); if(alt!==s) ds.add(alt); }
     const opts = shuffle([s, ...ds]);
-    return {key:s, say:`${NAME[c]}랑 ${NAME[v]}가 만나면?`, after:s, prompt:`<div class="eq"><b>${c}</b>+<b>${v}</b>=<b class="q">?</b></div><div class="ask">합치면 무슨 글자?</div>`, cols:opts.length, choices:opts.map(o=>({ok:o===s, html:o}))};
+    return {key:s, say:`${NAME[c]}과 ${NAME[v]}가 만나면, 어떤 글자가 될까요?`, after:s, prompt:`<div class="eq"><b>${c}</b>+<b>${v}</b>=<b class="q">?</b></div><div class="ask">합치면 무슨 글자?</div>`, cols:opts.length, choices:opts.map(o=>({ok:o===s, html:o}))};
   },
   read(lv, used){
     const pool = lv===2 ? W.filter(x=>x.w.length<=2) : W, t = pick(pool.filter(x=>!used.has(x.w))); used.add(t.w);
     const opts = shuffle([t, ...sample(W.filter(x=>x.w!==t.w && x.w[0]!==t.w[0]), lv===2?2:3)]);
-    return {key:t.w, say:'이 글자는 뭐라고 읽을까? 그림을 찾아요', after:t.w, prompt:`<div class="word">${t.w}</div><div class="ask">무엇일까요?</div>`, cols:opts.length, choices:opts.map(o=>({ok:o===t, html:o.e}))};
+    return {key:t.w, say:'이 글자는 뭐라고 읽을까요? 그림을 찾아 보세요.', after:slowWord(t.w), prompt:`<div class="word">${t.w}</div><div class="ask">무엇일까요?</div>`, cols:opts.length, choices:opts.map(o=>({ok:o===t, html:o.e}))};
   },
 };
 function quizGame(g, k, lv){
@@ -880,8 +902,8 @@ function quizGame(g, k, lv){
       if(e.target.closest('[data-resay]')) return say(q.say);
       const b = e.target.closest('.choice'); if(!b || locked || b.disabled) return;
       const c = q.choices[+b.dataset.j];
-      if(c.ok){ locked = true; b.classList.add('right'); sfx.ok(); G.items.push({k:q.key, ok:first}); G.total++; if(first) G.ok++; G.n++; prog(G.n, N); say(q.after); setTimeout(next, 1300); }
-      else { b.classList.add('wrong'); b.disabled = true; sfx.no(); if(first){ first = false; } say('다시 찾아볼까?'); }
+      if(c.ok){ locked = true; b.classList.add('right'); sfx.ok(); G.items.push({k:q.key, ok:first}); G.total++; if(first) G.ok++; G.n++; prog(G.n, N); say([[pick(PRAISE),'ko',250], ...asParts(q.after)]); afterSpeech(next); }
+      else { b.classList.add('wrong'); b.disabled = true; sfx.no(); if(first){ first = false; } say(pick(AGAIN)); }
     };
   };
   next();
@@ -900,7 +922,7 @@ function balloonGame(g, k, lv){
   const cols = ['#ff6b57','#3fb8f0','#ffb703','#4cc27a','#9b6bff','#ff8fb3'];
   prog(0, goal);
   $('#pBody').innerHTML = `<div class="target" style="position:absolute;top:8px">이 ${sub==='num'?'숫자':sub==='en'?'알파벳':'글자'} 풍선을 팡! <b>${target}</b><span class="sc" id="bSc">🎈 0/${goal}</span></div><div class="sky" id="sky"></div>`;
-  setSay([...spk(sub, target), ['풍선을 터뜨려요!','ko']]);
+  setSay([...spk(sub, target), ['풍선을 찾아서 터뜨려 볼까요?','ko']]);
   const sky = $('#sky');
   const spawn = () => {
     if(!G || G.finished) return;
@@ -914,7 +936,7 @@ function balloonGame(g, k, lv){
     b.onpointerdown = e => { e.preventDefault(); if(b.dataset.x) return;
       if(b.textContent === target){ b.dataset.x = 1; b.classList.add('pop'); sfx.pop(); setTimeout(sfx.ok, 60); hits++; G.ok++; G.total++; G.items.push({k:target, ok:true}); $('#bSc').textContent = `🎈 ${hits}/${goal}`; prog(hits, goal);
         if(hits >= goal){ clearInterval(timer); setTimeout(()=>G && finish(), 700); } }
-      else { b.classList.add('no'); sfx.no(); G.total++; G.items.push({k:target, ok:false}); say([['이건','ko'], ...spk(sub, b.textContent), ['찾는 건','ko'], ...spk(sub, target)]); }
+      else { b.classList.add('no'); sfx.no(); G.total++; G.items.push({k:target, ok:false}); say([[pick(AGAIN),'ko'], ['찾는 건','ko'], ...spk(sub, target)]); }
     };
     sky.appendChild(b);
   };
@@ -942,7 +964,7 @@ function traceGame(g, k, lv){
       <div class="tracebox"><canvas id="tg" width="${SZ}" height="${SZ}"></canvas><canvas id="ti" width="${SZ}" height="${SZ}"></canvas></div>
       <div class="tmeter"><i id="tm"></i></div>
       <div class="grid2" style="width:min(84vw,360px)"><button class="btn white" id="tClr">지우기</button><button class="btn grn" id="tOk">다 했어요!</button></div>`;
-    setSay([...spk(sub, L), ['따라 써 볼까?','ko']]);
+    setSay([...spk(sub, L), ['천천히 따라 써 볼까요?','ko']]);
     // 안내 글자와 정답 영역
     const gx = $('#tg').getContext('2d'); gx.font = FONT; gx.textAlign = 'center'; gx.textBaseline = 'middle';
     gx.fillStyle = '#efe9ff'; gx.fillText(L, SZ/2, SZ/2+8); gx.setLineDash([6,8]); gx.lineWidth = 3; gx.strokeStyle = '#b9a6ff'; gx.strokeText(L, SZ/2, SZ/2+8);
@@ -964,8 +986,8 @@ function traceGame(g, k, lv){
     const check = (manual) => {
       if(done) return; const m = measure(); $('#tm').style.width = Math.min(100, m.cov/need*100) + '%';
       if(m.cov >= need && m.out <= outMax || manual && m.cov >= need*.7 && m.out <= outMax+.1){
-        done = true; sfx.ok(); confetti(12); G.items.push({k:L, ok:first}); G.total++; if(first) G.ok++; idx++; prog(idx, N); say('멋지다!'); setTimeout(next, 1100);
-      } else if(manual){ first = false; sfx.no(); say(m.out > outMax ? '선 안쪽을 따라 써 볼까?' : '조금만 더 따라 써 볼까?'); }
+        done = true; sfx.ok(); confetti(12); G.items.push({k:L, ok:first}); G.total++; if(first) G.ok++; idx++; prog(idx, N); say(pick(PRAISE)); setTimeout(next, 1100);
+      } else if(manual){ first = false; sfx.no(); say(m.out > outMax ? '선 안쪽을 따라 써 볼까요?' : '조금만 더 따라 써 볼까요?'); }
     };
     cv.onpointerdown = e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); drawing = true; last = pos(e); cx.beginPath(); cx.arc(last[0], last[1], inkW/2, 0, Math.PI*2); cx.fillStyle = cx.strokeStyle; cx.fill(); };
     cv.onpointermove = e => { if(!drawing) return; const p = pos(e); cx.beginPath(); cx.moveTo(...last); cx.lineTo(...p); cx.stroke(); last = p; };
@@ -988,7 +1010,7 @@ function memoryGame(g, k, lv){
     cards = ns.flatMap(n => lv===1 ? [0,1].map(()=>({key:n, html:`${n}<small>${e.repeat(+n)}</small>`, say:numSay(+n)})) : [{key:n, html:n, say:numSay(+n)}, {key:n, html:objs(e, +n, 'mg'), say:`${CNT[+n]} 개`}]);
   }
   else if(lv===2){ const ls = sample([...CONS, ...VOWS], P); cards = ls.flatMap(l=>[{key:l, html:l, say:speakOf(l)}, {key:l, html:l, say:speakOf(l)}]); }
-  else { const ws = sample(lv===1 ? W.slice(0,48) : W, P); cards = ws.flatMap(w => lv===1 ? [{key:w.w, html:`${w.e}<small>${w.w}</small>`, say:w.w}, {key:w.w, html:`${w.e}<small>${w.w}</small>`, say:w.w}] : [{key:w.w, html:w.e, say:w.w}, {key:w.w, html:`<span style="font-size:30px">${w.w}</span>`, say:w.w}]); }
+  else { const ws = sample(lv===1 ? W.slice(0,48) : W, P); cards = ws.flatMap(w => lv===1 ? [{key:w.w, html:`${w.e}<small>${w.w}</small>`, say:slowWord(w.w)}, {key:w.w, html:`${w.e}<small>${w.w}</small>`, say:slowWord(w.w)}] : [{key:w.w, html:w.e, say:slowWord(w.w)}, {key:w.w, html:`<span style="font-size:30px">${w.w}</span>`, say:slowWord(w.w)}]); }
   cards = shuffle(cards);
   const colsN = cards.length<=6 ? 3 : 4;
   let open = [], found = 0, turn = 0, score = [0,0], tries = 0, busy = false;
@@ -996,7 +1018,7 @@ function memoryGame(g, k, lv){
   prog(0, P);
   $('#pBody').innerHTML = `${dad?`<div class="turns" id="turns"><div class="on">${k.av} ${esc(k.name)} <span id="s0">0</span></div><div>👨 아빠 <span id="s1">0</span></div></div>`:''}
     <div class="mem" style="grid-template-columns:repeat(${colsN},1fr);max-width:${colsN===3?380:480}px">${cards.map((c,i)=>`<button class="mcard" data-i="${i}"><div class="in"><div class="b">?</div><div class="f">${c.html}</div></div></button>`).join('')}</div>`;
-  setSay(dad ? `${k.name}부터 시작! 같은 짝을 찾아요` : '같은 짝꿍을 찾아요!');
+  setSay(dad ? `${k.name}부터 시작! 같은 짝을 찾아요` : '같은 짝꿍을 찾아 볼까요?');
   const showTurn = () => { if(!dad) return; document.querySelectorAll('#turns div').forEach((d,i)=>d.classList.toggle('on', i===turn)); };
   $('#pBody').onclick = e => {
     const b = e.target.closest('.mcard'); if(!b || busy || b.classList.contains('open')) return;
@@ -1012,7 +1034,7 @@ function memoryGame(g, k, lv){
         else if(dad) say(`${names[turn]} 한 번 더!`);
       }, 450);
     } else {
-      setTimeout(()=>{ x.classList.remove('open'); y.classList.remove('open'); open = []; busy = false; if(dad){ turn = 1-turn; showTurn(); say(`이번엔 ${names[turn]} 차례!`); } }, 1100);
+      setTimeout(()=>{ x.classList.remove('open'); y.classList.remove('open'); open = []; busy = false; if(dad){ turn = 1-turn; showTurn(); say(`이번엔 ${names[turn]} 차례예요!`); } }, 1100);
     }
   };
 }
@@ -1041,7 +1063,7 @@ document.addEventListener('click', e => {
     case 'rate': D.set.rate = +t.dataset.v; save(); render(); say('가나다라마바사'); break;
     case 'limit': D.set.limit = +t.dataset.v; save(); render(); break;
     case 'testVoice': { pickVoice(); TTS.started = false; TTS.err = ''; S.tts = 'wait'; render();
-      say([[`${kid().name}, 안녕! 같이 놀자.`,'ko'],['Hello! One, two, three!','en']]); sfx.ok();
+      say([[`${kid().name}, 안녕하세요! 오늘도 같이 공부해 볼까요?`,'ko',300], ...slowWord('공룡'), ['Hello! Apple. Apple.','en']]); sfx.ok();
       setTimeout(()=>{ S.tts = TTS.started ? 'ok' : 'fail'; if(S.tab==='set') render(); }, 3000); break; }
     case 'openExt': openExternal(); break;
     case 'export': {
