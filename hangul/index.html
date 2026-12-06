@@ -222,6 +222,10 @@ nav.tabs button.on{background:var(--yel);color:var(--ink)}
 .qp .eq.e4 b{width:min(20vw,84px);height:min(20vw,84px);font-size:46px;border-radius:20px}
 .addobjs{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:10px;font-weight:900;font-size:22px}
 .addobjs .grp{background:#fff;border-radius:18px;font-size:22px;max-width:130px}
+#pCap{margin:0 14px;background:#fff;border-radius:16px;padding:8px 12px;font-weight:800;font-size:15px;text-align:center;box-shadow:0 3px 0 #d8e9f3}
+#pCap[hidden]{display:none}
+.warn{background:#fff3c4;border:3px solid #ffd23f;border-radius:22px;padding:14px;margin:6px 0 14px;font-weight:700;font-size:14px}
+.diag{font-size:14px;margin:10px 0 0;padding:0;list-style:none} .diag li{padding:4px 0;border-top:2px dashed #f3ead6}
 .foot{font-size:12px;color:var(--muted);text-align:center;margin:20px 6px}
 </style>
 </head>
@@ -242,6 +246,7 @@ nav.tabs button.on{background:var(--yel);color:var(--ink)}
 <div class="toast" id="toast"></div>
 <div id="play" hidden>
   <div class="phead"><button class="x" id="pX" aria-label="그만하기">✕</button><div class="t"><div id="pTitle"></div><div class="prog" id="pProg"></div></div><button class="say" id="pSay" aria-label="다시 듣기">🔊</button></div>
+  <div id="pCap" hidden></div>
   <div id="pBody"></div>
 </div>
 <input type="file" id="importFile" accept="application/json" hidden>
@@ -399,15 +404,54 @@ function pickVoice(){ const vs = window.speechSynthesis ? speechSynthesis.getVoi
   koVoice = vs.find(v=>/ko[-_]KR/i.test(v.lang) && /Yuna|유나|Google|Female|여/i.test(v.name)) || vs.find(v=>/^ko/i.test(v.lang)) || null;
   enVoice = vs.find(v=>/en[-_]US/i.test(v.lang) && /Samantha|Google|Female/i.test(v.name)) || vs.find(v=>/en[-_]US/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang)) || null; }
 if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+// 브라우저 확인: 카카오톡·네이버 같은 앱 안 브라우저(특히 안드로이드)는 읽어 주기가 안 되는 경우가 많아요
+const UA = navigator.userAgent;
+const INAPP = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|BAND\/|everytimeApp|; wv\)/i.test(UA);
+const ANDROID = /Android/i.test(UA), IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+const TTS = {started:false, err:'', keep:[]};
+const ttsBad = () => !window.speechSynthesis || (INAPP && ANDROID) || !!TTS.err || !D.set.voice;
+function speakNow(parts){
+  // 만든 말 묶음을 붙잡아 둬요 (크롬이 중간에 버리는 문제 방지)
+  TTS.keep = parts.map(([t, l]) => { const u = new SpeechSynthesisUtterance(t), en = l==='en';
+    u.lang = en ? 'en-US' : 'ko-KR'; u.rate = D.set.rate * (en ? .9 : 1); u.pitch = 1.1; u.volume = 1;
+    const v = en ? enVoice : koVoice; if(v) try{ u.voice = v; }catch(e){}
+    u.onstart = () => { TTS.started = true; TTS.err = ''; };
+    u.onerror = e => { if(e.error && !/interrupted|canceled/.test(e.error)){ TTS.err = e.error; showCap(parts); } };
+    return u; });
+  try{ speechSynthesis.resume(); }catch(e){}
+  for(const u of TTS.keep) speechSynthesis.speak(u);
+}
 // say('문장') 또는 say([['apple','en'],['어디 있어?','ko']])
 function say(x){
-  if(!D.set.voice || !window.speechSynthesis || !x || !x.length) return;
+  if(!x || !x.length) return;
   const parts = typeof x === 'string' ? [[x,'ko']] : x;
-  try{ speechSynthesis.cancel();
-    for(const [t, l] of parts){ const u = new SpeechSynthesisUtterance(t); const en = l==='en'; u.lang = en ? 'en-US' : 'ko-KR'; u.rate = D.set.rate * (en ? .9 : 1); u.pitch = 1.15; const v = en ? enVoice : koVoice; if(v) u.voice = v; speechSynthesis.speak(u); }
-  }catch(e){}
+  showCap(parts);
+  if(!D.set.voice || !window.speechSynthesis) return;
+  clearTimeout(say.t);
+  try{
+    // 말하는 중에 바로 cancel→speak 하면 크롬에서 소리가 빠져요. 잠깐 쉬었다 말해요.
+    if(speechSynthesis.speaking || speechSynthesis.pending){ speechSynthesis.cancel(); say.t = setTimeout(()=>speakNow(parts), 150); }
+    else speakNow(parts);
+  }catch(e){ TTS.err = String(e && e.message || e); }
 }
-let AC = null;
+// 소리가 안 나는 환경이면 놀이 화면에 '아빠가 읽어 주세요' 자막을 띄워요
+function showCap(parts){
+  const c = document.getElementById('pCap'); if(!c) return;
+  if(ttsBad() && !$('#play').hidden){ c.textContent = '🗣️ 읽어 주세요: ' + parts.map(p=>p[0]).join(' '); c.hidden = false; } else c.hidden = true;
+}
+// 첫 터치 때 소리 잠금 풀기 (아이폰은 사용자가 누른 순간에만 소리를 낼 수 있어요)
+document.addEventListener('pointerdown', function unlock(){
+  document.removeEventListener('pointerdown', unlock, true);
+  try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); }catch(e){}
+  try{ if(window.speechSynthesis && !speechSynthesis.speaking){ const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } }catch(e){}
+}, true);
+function openExternal(){
+  const url = location.href;
+  if(/KAKAOTALK/i.test(UA)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+  else if(ANDROID) location.href = 'intent://' + location.host + location.pathname + location.search + '#Intent;scheme=https;package=com.android.chrome;end';
+  else toast('화면 아래(또는 위) ··· 메뉴에서 ‘Safari로 열기’를 눌러 주세요.');
+}
+var AC = null;
 function tone(notes, type='sine', len=.13, vol=.18){
   if(!D.set.sound) return;
   try{
@@ -500,7 +544,11 @@ const gameCard = (g, sub, tag) => `<button class="gcard" style="--gb:${g.bg}" da
 function viewHome(){
   const k = kid(), d = today(), st = streak(k.id), done = attended(k.id, d), mins = minutesOn(k.id, d), ss = kidSessions(k.id, d);
   const stars = ss.reduce((a,s)=>a+(s.stars||0),0);
-  let h = `<div class="card" style="margin-top:6px"><div class="hello"><div class="big">${k.av}</div><div><h1>${esc(k.name)}, 안녕!</h1>
+  let h = '';
+  if(D.set.voice && (!window.speechSynthesis || INAPP)) h += `<div class="warn">🔇 ${INAPP ? '카카오톡·네이버 같은 앱 안에서 열면 글자 읽어 주는 소리가 안 나올 수 있어요.' : '이 브라우저는 글자 읽어 주기를 지원하지 않아요.'}<br>
+    <span class="small muted">${ANDROID ? '크롬으로' : 'Safari로'} 열면 소리가 나와요. 홈 화면에 추가해 두면 다음부터 바로 열려요.</span>
+    <button class="btn blu block" style="margin-top:10px" data-act="openExt">${ANDROID ? '크롬으로' : 'Safari로'} 열기</button></div>`;
+  h += `<div class="card" style="margin-top:6px"><div class="hello"><div class="big">${k.av}</div><div><h1>${esc(k.name)}, 안녕!</h1>
     <div class="muted small">${months(k)}개월 · ${LEVELS[level(k)]} 단계</div></div></div>`;
   h += done ? `<div class="stamped"><div class="mk">출석</div><div><b>오늘 출석 완료!</b><div class="small muted">${st>=2?`🔥 ${st}일 연속 출석 중`:'내일도 만나요'} · 놀이 ${ss.length}번 · ⭐ ${stars}개 · ${mins}분</div></div></div>`
     : `<button class="btn red stamp" data-act="stamp">👆 출석 도장 꾹!</button>${st?`<div class="small muted" style="text-align:center;margin-top:8px">어제까지 ${st}일 연속! 오늘도 이어가요</div>`:''}`;
@@ -563,6 +611,18 @@ function sessRow(s){
   return `<div class="log"><span class="ic">${g?.ic||'🎲'}</span><div><b>${g?.name||s.game}${s.mode==='dad'?' (아빠랑)':''}</b><span>${fmtDay(s.date)} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} · ${Math.max(1,Math.round(s.sec/60))}분${s.done===false?' · 중간에 멈춤':''}${s.note?' · '+esc(s.note):''}</span></div>
     <div class="r">${'⭐'.repeat(s.stars||0)}<div class="small muted num">${s.ok}/${s.total}</div></div></div>`;
 }
+function ttsReport(){
+  const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [], r = S.tts;
+  const res = r==='ok' ? '✅ 소리를 냈어요. 그래도 안 들리면 볼륨과 무음 모드를 확인해 주세요.' : r==='wait' ? '⏳ 확인 중…' : `❌ 소리가 나지 않았어요${TTS.err ? ` (${esc(TTS.err)})` : ''}.`;
+  const tips = [];
+  if(INAPP || !window.speechSynthesis) tips.push(`앱 안 브라우저예요. <button class="btn blu sm" data-act="openExt">${ANDROID?'크롬으로':'Safari로'} 열기</button>`);
+  if(IOS) tips.push('아이폰: 옆면 무음 스위치를 끄고 볼륨을 올려 주세요. 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성에서 한국어·영어 음성을 받아 두면 좋아요.');
+  if(ANDROID) tips.push('안드로이드: 설정 → 일반(또는 접근성) → 글자 읽어주기(TTS) → 기본 엔진을 Google로, 한국어·영어 음성 데이터를 설치해 주세요. 미디어 볼륨도 확인해 주세요.');
+  return `<ul class="diag"><li><b>${res}</b></li>
+    <li>브라우저: ${INAPP ? '앱 안 브라우저 (카카오톡 등)' : '일반 브라우저'} · 읽어 주기 ${window.speechSynthesis ? '지원' : '<b>미지원</b>'}</li>
+    <li>음성 ${vs.length}개 · 한국어 ${koVoice ? '있음 ('+esc(koVoice.name)+')' : '<b>못 찾음</b>'} · 영어 ${enVoice ? '있음 ('+esc(enVoice.name)+')' : '<b>못 찾음</b>'}</li>
+    ${tips.map(t=>`<li>💡 ${t}</li>`).join('')}</ul>`;
+}
 function viewSet(){
   if(!S.adult) return `<h2 class="sec">어른 메뉴</h2><div class="card" style="text-align:center"><div style="font-size:48px">🔒</div><p>아이 이름·단계 바꾸기, 기록 지우기는 어른만 할 수 있어요.</p><button class="btn pur block" data-act="gate">어른 확인하기</button></div>`;
   const st = D.set;
@@ -572,7 +632,8 @@ function viewSet(){
       <div class="between"><span><b>글자 읽어 주기</b><div class="small muted">${window.speechSynthesis ? (koVoice ? '한국어 음성: '+esc(koVoice.name) : '이 기기에서 한국어 음성을 찾지 못했어요. 설정에서 한국어 음성을 받으면 좋아요.') : '이 브라우저는 읽어 주기를 지원하지 않아요.'}</div></span><button class="btn sm ${st.voice?'grn':'white'}" data-act="tg" data-k="voice">${st.voice?'켜짐':'꺼짐'}</button></div>
       <div class="field"><span>읽는 속도</span><div class="seg" data-act-seg="rate">${[[0.7,'천천히'],[0.85,'보통'],[1,'빠르게']].map(([v,n])=>`<button class="${st.rate===v?'on':''}" data-act="rate" data-v="${v}">${n}</button>`).join('')}</div></div>
       <div class="between"><b>효과음</b><button class="btn sm ${st.sound?'grn':'white'}" data-act="tg" data-k="sound">${st.sound?'켜짐':'꺼짐'}</button></div>
-      <button class="btn white block" style="margin-top:12px" data-act="testVoice">🔊 들어 보기</button></div>
+      <button class="btn white block" style="margin-top:12px" data-act="testVoice">🔊 소리 점검하기</button>
+      ${S.tts ? ttsReport() : ''}</div>
     <h2 class="sec">하루 화면 놀이 시간</h2><div class="card"><div class="seg">${[10,15,20,30].map(v=>`<button class="${st.limit===v?'on':''}" data-act="limit" data-v="${v}">${v}분</button>`).join('')}</div>
       <p class="small muted" style="margin:10px 0 0">이 시간을 넘기면 홈에 ‘이제 아빠랑 몸으로 놀아요’ 안내가 떠요. 놀이를 막지는 않아요.</p></div>
     <h2 class="sec">기록 관리</h2><div class="card">
@@ -963,7 +1024,10 @@ document.addEventListener('click', e => {
     case 'tg': D.set[t.dataset.k] = !D.set[t.dataset.k]; save(); render(); break;
     case 'rate': D.set.rate = +t.dataset.v; save(); render(); say('가나다라마바사'); break;
     case 'limit': D.set.limit = +t.dataset.v; save(); render(); break;
-    case 'testVoice': say([[`${kid().name}, 안녕! 같이 놀자.`,'ko'],['Hello! One, two, three!','en']]); sfx.ok(); break;
+    case 'testVoice': { pickVoice(); TTS.started = false; TTS.err = ''; S.tts = 'wait'; render();
+      say([[`${kid().name}, 안녕! 같이 놀자.`,'ko'],['Hello! One, two, three!','en']]); sfx.ok();
+      setTimeout(()=>{ S.tts = TTS.started ? 'ok' : 'fail'; if(S.tab==='set') render(); }, 3000); break; }
+    case 'openExt': openExternal(); break;
     case 'export': {
       const blob = new Blob([JSON.stringify({app:'hangul', v:2, exportedAt:new Date().toISOString(), data:D}, null, 1)], {type:'application/json'});
       const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = `한글놀이터-백업-${today()}.json`; document.body.appendChild(a); a.click(); a.remove();
