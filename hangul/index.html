@@ -837,7 +837,7 @@ const GEN = {
   listen(lv, used){
     const pool = lv===1 ? W.slice(0,48) : W, t = pick(pool.filter(x=>!used.has(x.w))); used.add(t.w);
     const opts = shuffle([t, ...sample(pool.filter(x=>x.w!==t.w), lv===1?2:3)]);
-    return {key:t.w, say:`${t.w} 어디 있어?`, after:t.w, prompt:`<button class="sayb" data-resay>🔊</button><div class="ask">잘 듣고 찾아요!</div>`,
+    return {key:t.w, say:[[t.w,'ko'],[t.w,'ko'],[t.w,'ko']], after:t.w, prompt:`<button class="sayb" data-resay>🔊</button><div class="ask">잘 듣고 찾아요!</div>`,
       cols: opts.length, choices: opts.map(o=>({ok:o===t, html:`${o.e}${lv>=2?`<small>${o.w}</small>`:''}`}))};
   },
   same(lv, used, weak){
