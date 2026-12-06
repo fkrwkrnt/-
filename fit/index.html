@@ -689,7 +689,7 @@ function viewHome(){
     todos.push(`<div class="todo"><div class="ic" style="background:#e3eaff;color:var(--prot)">♥</div><div class="t">
       <div class="between"><b>유산소 ${cardioLeft}분 더</b><span class="small muted num">${w.cardio}/${t.cardio}분</span></div>
       <div class="small muted">${per ? `남은 날 하루 ${per}분씩이면 채워요.` : '건강을 위해 주 150분이 권장돼요.'}</div>
-      <div class="chips">${['walk','cycle','run'].map(id=>`<button class="chip add" data-act="log" data-ex="${id}">+ ${esc(EXMAP[id].name)}</button>`).join('')}</div></div></div>`);
+      <div class="chips">${['tennis_s','tennis_d','walk','run'].map(id=>`<button class="chip add" data-act="log" data-ex="${id}">+ ${esc(EXMAP[id].name)}</button>`).join('')}</div></div></div>`);
   }
   if(daysNeed>0) todos.push(`<div class="todo"><div class="ic" style="background:#fff4dc;color:var(--warn)">${daysNeed}</div><div class="t"><b>운동하는 날 ${daysNeed}일 더</b><div class="small muted">목표는 주 ${t.days}일이에요. 짧게라도 꾸준히 하는 게 중요해요.</div></div></div>`);
   if(!todos.length) todos.push(`<div class="todo"><div class="ic ok">✓</div><div class="t"><b>이번 주 목표를 모두 채웠어요!</b><div class="small muted">충분히 쉬는 것도 운동의 일부예요. 수면과 단백질을 챙겨 주세요.</div></div></div>`);
@@ -731,6 +731,8 @@ function viewWorkout(){
       <div class="tile"><div class="k">시간(추정)</div><div class="v num">${tot.min}<small>분</small></div></div>
       <div class="tile"><div class="k">소모</div><div class="v num">${tot.kcal}<small>kcal</small></div></div></div>
     <div style="margin:12px 0"><button class="btn accent block" data-act="pickEx">+ 운동 추가</button></div>
+    <div class="small muted" style="margin:0 2px 6px">유산소 바로 기록</div>
+    <div class="scroller" style="margin-bottom:12px">${[['tennis_s','🎾'],['tennis_d','🎾'],['walk','🚶'],['run','🏃'],['cycle','🚴']].filter(([id])=>EXMAP[id]).map(([id,ic])=>`<button class="chip add" data-act="log" data-ex="${id}">${ic} ${esc(EXMAP[id].name)}</button>`).join('')}</div>
     <div class="card">${list.length ? list.map(w=>{ const e = EXMAP[w.ex], b = burn(w); return `<div class="item">
       <div class="grow"><b>${esc(e.name)}</b><span>${e.kind==='c'?'유산소':GNAME[e.g]} · ${wDesc(w)}${w.memo?` · ${esc(w.memo)}`:''}</span></div>
       <div class="r num small">${b.kcal}kcal</div><button class="x" data-act="delW" data-id="${w.id}" aria-label="삭제">×</button></div>`; }).join('') : `<div class="empty">이 날은 기록이 없어요.<br>‘운동 추가’를 눌러 시작해 보세요.</div>`}</div>`;
