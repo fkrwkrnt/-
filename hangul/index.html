@@ -852,7 +852,7 @@ const GEN = {
     const cands = WBASIC.filter(x=>!used.has(x.w)), wk = cands.filter(x=>weak.includes(dec(x.w).c));
     const t = (wk.length && Math.random()<.4) ? pick(wk) : pick(cands.length?cands:WBASIC); used.add(t.w);
     const c = dec(t.w).c, opts = shuffle([c, ...sample(CONS, lv===2?2:3, [c])]);
-    return {key:c, say:`${t.w}! 무슨 소리로 시작할까?`, after:`${t.w}, ${NAME[c]}!`, prompt:`<div class="pic">${t.e}</div><div class="word" style="font-size:44px">${lv===2?`<span style="color:var(--red)">${t.w[0]}</span>${t.w.slice(1)}`:t.w}</div><div class="ask">첫소리를 찾아요</div>`,
+    return {key:c, say:[[t.w,'ko'],[t.w,'ko'],[t.w,'ko']], after:`${t.w}, ${NAME[c]}!`, prompt:`<div class="pic">${t.e}</div><div class="word" style="font-size:44px">${lv===2?`<span style="color:var(--red)">${t.w[0]}</span>${t.w.slice(1)}`:t.w}</div><div class="ask">첫소리를 찾아요</div>`,
       cols:opts.length, choices:opts.map(o=>({ok:o===c, html:`${o}<small>${NAME[o]}</small>`}))};
   },
   build(lv, used, weak){
