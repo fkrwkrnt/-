@@ -161,6 +161,17 @@ h2.sec small{font-weight:500;color:var(--muted);font-size:12px}
 .opt button b{display:block;font-size:14.5px}
 .opt button span{font-size:12.5px;color:var(--muted)}
 .stepper{display:flex;align-items:center;gap:8px}
+.ocrbar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin:14px 0 6px}
+.ocrbar i{display:block;height:100%;width:3%;background:var(--accent);border-radius:99px;transition:width .3s}
+.mrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.mrow:first-child{border-top:0}
+.mrow .ck{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-weight:900;color:#fff;flex:none}
+.mrow.on .ck{background:var(--accent);border-color:var(--accent)}
+.mrow .grow b{display:block} .mrow .grow span{font-size:12px;color:var(--muted)}
+.mrow .qs{display:none;align-items:center;gap:4px} .mrow.on .qs{display:flex}
+.mrow .qs button{width:30px;height:30px;border-radius:9px;background:var(--soft);font-weight:800}
+.mrow .qs b{min-width:30px;text-align:center}
+.msum{position:sticky;bottom:-22px;background:var(--bg);padding:12px 0 4px;margin-top:8px;border-top:1px solid var(--line)}
 .stepper button{width:44px;height:44px;border-radius:12px;background:var(--soft);font-size:20px;font-weight:700}
 .stepper input{text-align:center;flex:1}
 .preview{background:var(--ink);color:#fff;border-radius:16px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;margin:4px 0 14px}
@@ -234,6 +245,7 @@ h2.sec small{font-weight:500;color:var(--muted);font-size:12px}
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
 <input type="file" id="albIn" accept="image/*" hidden>
+<input type="file" id="menuIn" accept="image/*" hidden>
 
 <script>
 'use strict';
@@ -965,8 +977,8 @@ function openExInfo(exId){
 }
 
 // 음식 고르기
-function openFoodPicker(meal){
-  let cat = 'recent', q = '';
+function openFoodPicker(meal, q0){
+  let cat = 'recent', q = q0 || '';
   const all = () => [...D.customFoods.map(f=>({...f, custom:true})), ...FOODS];
   const recentIds = () => { const seen = new Set(), out = []; for(const f of [...D.foods].reverse()){ const k = f.name; if(!seen.has(k)){ seen.add(k); const src = all().find(x=>x.id===f.ref) || all().find(x=>x.name===f.name) || {id:'', name:f.name, serving:f.serving, kcal:f.kcal/f.qty, c:f.c/f.qty, p:f.p/f.qty, f:f.f/f.qty}; out.push(src); } if(out.length>=12) break; } return out; };
   const drawSets = () => {
@@ -990,14 +1002,16 @@ function openFoodPicker(meal){
     document.querySelectorAll('#fdCat .chip').forEach(c=>c.classList.toggle('on', c.dataset.c===cat && !q));
   };
   openSheet(`<h3>${MEALS.find(m=>m.id===meal).name}에 뭘 드셨나요?</h3><p class="sub">${fmtDay(S.date)}</p>
-    <input class="inp" id="fdQ" placeholder="검색 (예: 김치찌개 · 김찌 · ㄱㅊㅉㄱ)" style="margin-bottom:8px">
+    <button class="btn block" style="margin:4px 0 10px" id="fdMenu">📷 메뉴판 사진으로 찾기</button>
+    <input class="inp" id="fdQ" placeholder="검색 (예: 김치찌개 · 김찌 · ㄱㅊㅉㄱ)" style="margin-bottom:8px" value="${esc(q)}">
     <div class="scroller" id="fdCat">${[['recent','최근'],...(D.mealSets.length?[['sets','★ 세트']]:[]),...FOOD_CATS.map(c=>[c,c]),['custom','내 음식']].map(([v,n])=>`<button class="chip" data-c="${v}">${n}</button>`).join('')}</div>
     <div class="card" id="fdList" style="margin-top:6px;padding:4px 14px"></div>
     <button class="btn block" style="margin-top:12px" id="fdNew">+ 목록에 없는 음식 직접 등록</button>`);
   $('#fdQ').oninput = e => { q = e.target.value.trim(); draw(); };
   $('#fdCat').onclick = e => { const b = e.target.closest('.chip'); if(b){ cat = b.dataset.c; q=''; $('#fdQ').value=''; draw(); } };
   $('#fdNew').onclick = () => openCustomFood(meal);
-  if(!recentIds().length) cat = D.mealSets.length ? 'sets' : FOOD_CATS[0];
+  $('#fdMenu').onclick = () => { $('#menuIn').dataset.meal = meal; $('#menuIn').click(); };
+  if(!recentIds().length && !q) cat = D.mealSets.length ? 'sets' : FOOD_CATS[0];
   draw();
 }
 function openQty(meal, f){
@@ -1256,6 +1270,128 @@ function showBodyResult(r, canvas, wipe){
   // 결과 창의 추천 운동을 누르면 결과가 사라지므로, 그 전에 사진부터 지움
   $('#sheet').addEventListener('click', function once(ev){ if(ev.target.closest('[data-act="exInfo"]') && $('#anSave')){ $('#sheet').removeEventListener('click', once, true); if(confirm('운동법을 보려면 결과 창을 닫아야 해요. 이 기록을 저장할까요?')) done(true); else done(false); } }, true);
 }
+/* =========================================================
+   메뉴판 사진 → 칼로리 (무료 · 휴대폰 안에서 글자 읽기, 사진은 저장·전송 안 함)
+   ========================================================= */
+let ocrP = null, ocrLog = null, ocrPass = 1;
+const absURL = p => new URL(BASE + p, location.href).href;
+function loadOCR(){
+  if(ocrP) return ocrP;
+  ocrP = (async () => {
+    if(!window.Tesseract) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = absURL('vendor/tesseract/tesseract.min.js'); sc.onload = ok; sc.onerror = () => no(new Error('글자 읽기 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')); document.head.appendChild(sc); });
+    const w = await Tesseract.createWorker('kor', 1, { workerPath:absURL('vendor/tesseract/worker.min.js'), corePath:absURL('vendor/tesseract/core'), langPath:absURL('vendor/tesseract/lang'), gzip:true, logger:m => ocrLog && ocrLog(m) });
+    await w.setParameters({ tessedit_pageseg_mode:'11', preserve_interword_spaces:'1' });   // 메뉴판처럼 띄엄띄엄 있는 글자
+    return w;
+  })();
+  ocrP.catch(() => { ocrP = null; });
+  return ocrP;
+}
+// 글자 비슷한 정도 (두 글자씩 묶어 비교)
+function dice(a, b){
+  if(a.length < 2 || b.length < 2) return 0;
+  const g = x => { const m = new Map(); for(let i=0;i<x.length-1;i++){ const k = x.slice(i,i+2); m.set(k, (m.get(k)||0)+1); } return m; };
+  const A = g(a), B = g(b); let n = 0; for(const [k,v] of A) n += Math.min(v, B.get(k)||0);
+  return 2*n / (a.length + b.length - 2);
+}
+// texts: 같은 사진을 두 방식으로 읽은 글자들
+function matchMenu(texts){
+  if(typeof texts === 'string') texts = [texts];
+  const foods = [...D.customFoods.map(f=>({...f, custom:true})), ...FOODS];
+  const keyed = foods.map(f => ({f, keys:[...new Set([f.name.replace(/\(.*?\)/g,''), f.name, ...(f.alias||'').split(/\s+/)].map(norm).filter(k=>k.length>=2))]}));
+  const clean = x => (x||'').replace(/[^가-힣a-zA-Z\s]/g,' ').replace(/\s+/g,' ').trim();
+  const single = [], pairs = [];
+  for(const text of texts){
+    // 줄을 나누고 가격·숫자·기호로 한 번 더 나눠요 (예: "김치찌개 8,000원")
+    const ps = text.split(/\n+/).flatMap(l => l.split(/\d[\d,.]*\s*(?:원|₩)?|[|/·•:~\-]/)).map(clean).filter(x => /[가-힣]{2,}/.test(x) && x.length <= 20);
+    single.push(...ps, ...ps.filter(x=>x.includes(' ')).flatMap(x=>x.split(' ')).filter(x=>x.length>=2));   // "콜라 사이다" → 콜라, 사이다
+    // 한 메뉴가 두 조각으로 읽힌 경우 (예: "제육" + "덮밥")
+    for(let i=0;i<ps.length-1;i++) if(norm(ps[i]).length <= 4 && norm(ps[i+1]).length <= 4) pairs.push({piece:ps[i]+ps[i+1], parts:[ps[i], ps[i+1]]});
+  }
+  const best = piece => { const pn = norm(piece); let b = null;
+    for(const {f, keys} of keyed) for(const k of keys){
+      let sc = 0;
+      if(pn === k) sc = 10 + k.length;
+      else if(pn.includes(k)) sc = 5 + k.length - (pn.length - k.length)*.2;
+      else if(k.includes(pn) && pn.length >= 3 && pn.length/k.length >= .6) sc = 3 + pn.length*.5;
+      else if(Math.abs(pn.length - k.length) <= 2 && k.length >= 3 && pn.length >= 3){ const d = dice(pn, k); if(d >= .6) sc = 2 + d*k.length; }
+      if(sc > 0 && (!b || sc > b.sc)) b = {f, sc, piece};
+    }
+    return b; };
+  const found = new Map(), used = new Set();
+  const take = b => { if(b && (!found.has(b.f.id) || found.get(b.f.id).sc < b.sc)) found.set(b.f.id, b); };
+  for(const {piece, parts} of pairs){ const b = best(piece); if(b && b.sc >= 10){ take(b); parts.forEach(x=>used.add(x)); } }   // 두 조각은 이름이 딱 맞을 때만
+  for(const piece of new Set(single)){ if(used.has(piece)) continue; const b = best(piece); if(b){ take(b); used.add(piece); } }
+  const miss = [...new Set(single.filter(x => !used.has(x) && norm(x).length >= 3 && norm(x).length <= 10 && !/(.)\1/.test(norm(x))))].slice(0, 16);
+  return {found:[...found.values()].sort((a,b)=>b.sc-a.sc), miss};
+}
+async function readMenu(file, meal){
+  let canvas = null, url = null, cancelled = false;
+  const wipe = () => { if(url){ URL.revokeObjectURL(url); url = null; } if(canvas){ canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height); canvas.width = canvas.height = 0; canvas = null; } };
+  ocrPass = 1;
+  openSheet(`<h3>메뉴판을 읽고 있어요</h3><p class="sub" id="ocMsg">${ocrP ? '글자를 찾는 중이에요…' : '처음 한 번은 글자 읽기 도구(약 10MB)를 받아요. 잠시만 기다려 주세요.'}</p>
+    <div class="ocrbar"><i id="ocBar"></i></div><p class="small muted">사진은 이 휴대폰 안에서만 읽고 바로 지워요. 비용은 들지 않아요.</p>
+    <button class="btn block" id="ocCancel" style="margin-top:10px">그만하기</button>`, true);
+  $('#ocCancel').onclick = () => { cancelled = true; wipe(); closeSheet(); };
+  const LBL = {'loading tesseract core':'글자 읽기 도구를 받는 중…','loading language traineddata':'한글 글자 자료를 받는 중…','initializing api':'준비하는 중…','recognizing text':'메뉴판 글자를 읽는 중…'};
+  ocrLog = m => { if(cancelled) return; const bar = $('#ocBar'), msg = $('#ocMsg'); if(!bar) return;
+    const base = m.status==='recognizing text' ? (ocrPass===2 ? 70 : 40) : m.status==='initializing api' ? 35 : m.status==='loading language traineddata' ? 15 : 5;
+    const span = m.status==='recognizing text' ? 30 : m.status==='loading language traineddata' ? 20 : 10;
+    bar.style.width = Math.min(100, base + (m.progress||0)*span) + '%'; if(LBL[m.status]) msg.textContent = LBL[m.status]; };
+  try{
+    const w = await loadOCR(); if(cancelled) return;
+    url = URL.createObjectURL(file);
+    const img = new Image(); img.src = url; await img.decode();
+    const sc = Math.min(1, 1800/Math.max(img.naturalWidth, img.naturalHeight));
+    canvas = document.createElement('canvas'); canvas.width = Math.round(img.naturalWidth*sc); canvas.height = Math.round(img.naturalHeight*sc);
+    const ctx = canvas.getContext('2d'); ctx.filter = 'grayscale(1) contrast(1.35)'; ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    img.src = ''; URL.revokeObjectURL(url); url = null;
+    // 두 가지 방식으로 읽어서 합쳐요 (띄엄띄엄 글자 + 문단)
+    await w.setParameters({tessedit_pageseg_mode:'11'}); const r1 = (await w.recognize(canvas)).data.text || '';
+    if(cancelled) return wipe();
+    ocrPass = 2; $('#ocMsg') && ($('#ocMsg').textContent = '한 번 더 꼼꼼히 읽는 중…');
+    await w.setParameters({tessedit_pageseg_mode:'3'}); const r2 = (await w.recognize(canvas)).data.text || '';
+    wipe(); if(cancelled) return;
+    showMenuResult(meal, matchMenu([r1, r2]));
+  }catch(e){
+    wipe(); if(cancelled) return;
+    openSheet(`<h3>메뉴판을 읽지 못했어요</h3><p class="sub">${esc(e && e.message || '다시 시도해 주세요.')}</p><button class="btn primary block" data-act="close">확인</button>`);
+  }finally{ ocrLog = null; }
+}
+function showMenuResult(meal, r){
+  const pick = new Map();   // 음식 id → 양
+  const mName = MEALS.find(m=>m.id===meal).name;
+  const draw = () => {
+    const tot = [...pick].reduce((a,[id,q]) => a + r.found.find(x=>x.f.id===id).f.kcal*q, 0);
+    $('#mnList').innerHTML = r.found.map(({f, piece}) => { const q = pick.get(f.id); return `<div class="mrow ${q?'on':''}" data-id="${esc(f.id)}">
+      <span class="ck">${q?'✓':''}</span><div class="grow"><b>${esc(f.name)}</b><span>메뉴판: ${esc(piece)} · ${esc(f.serving)} ${Math.round(f.kcal)}kcal</span></div>
+      <div class="qs"><button data-d="-0.5" aria-label="줄이기">−</button><b class="num">${q||1}</b><button data-d="0.5" aria-label="늘리기">+</button></div></div>`; }).join('');
+    $('#mnSum').innerHTML = pick.size ? `<b class="num">${pick.size}개 · ${Math.round(tot).toLocaleString()} kcal</b>` : '<span class="muted">드신 메뉴를 눌러 골라 주세요</span>';
+    $('#mnAdd').disabled = !pick.size;
+  };
+  openSheet(`<h3>${r.found.length ? `메뉴판에서 ${r.found.length}개를 찾았어요` : '아는 메뉴를 찾지 못했어요'}</h3>
+    <p class="sub">${r.found.length ? `${mName}에 드신 메뉴를 고르고, 양은 +/−로 맞춰 주세요. 칼로리는 1인분 기준 대략적인 값이에요.` : '메뉴판을 밝은 곳에서 정면으로, 글자가 크게 보이게 다시 찍어 보세요.'}</p>
+    ${r.found.length ? `<div class="card" id="mnList" style="padding:4px 14px"></div>` : ''}
+    ${r.miss.length ? `<h2 class="sec" style="margin-top:16px">목록에 없는 메뉴 <small>눌러서 찾거나 직접 등록</small></h2><div class="chips">${r.miss.map((m,i)=>`<button class="chip" data-miss="${i}">${esc(m)}</button>`).join('')}</div>` : ''}
+    <div class="msum">${r.found.length ? `<div class="between" style="margin-bottom:10px"><span id="mnSum"></span></div><button class="btn primary block" id="mnAdd">식단에 넣기</button>` : ''}
+      <button class="btn block" style="margin-top:8px" id="mnRe">📷 다시 찍기</button></div>`);
+  if(r.found.length){
+    $('#mnList').onclick = e => {
+      const row = e.target.closest('.mrow'); if(!row) return; const id = row.dataset.id, d = e.target.closest('[data-d]');
+      if(d){ const q = Math.max(.5, Math.min(10, (pick.get(id)||1) + +d.dataset.d)); pick.set(id, q); }
+      else if(pick.has(id)) pick.delete(id); else pick.set(id, 1);
+      draw();
+    };
+    $('#mnAdd').onclick = () => {
+      for(const [id, qty] of pick){ const f = r.found.find(x=>x.f.id===id).f;
+        D.foods.push({id:uid(), date:S.date, meal, ref:f.id||'', name:f.name, serving:f.serving, qty, kcal:r1(f.kcal*qty), c:r1(f.c*qty), p:r1(f.p*qty), f:r1(f.f*qty)}); }
+      const n = pick.size; save(); closeSheet(); render(); toast(`${mName}에 ${n}개를 넣었어요.`);
+    };
+    draw();
+  }
+  document.querySelectorAll('[data-miss]').forEach(b => b.onclick = () => openFoodPicker(meal, norm(r.miss[+b.dataset.miss]).slice(0, 8)));
+  $('#mnRe').onclick = () => { $('#menuIn').dataset.meal = meal; $('#menuIn').click(); };
+}
+$('#menuIn').onchange = e => { const f = e.target.files[0], meal = e.target.dataset.meal || 'l'; e.target.value = ''; if(f) readMenu(f, meal); };
 for(const id of ['#camIn','#albIn']) $(id).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if(f) analyzePhoto(f, S.bodyView); };
 
 /* =========================================================
