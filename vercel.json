@@ -2,7 +2,8 @@
   "redirects": [
     { "source": "/fit", "destination": "/fit/", "permanent": false },
     { "source": "/hangul", "destination": "/hangul/", "permanent": false },
-    { "source": "/(hangeul|hangle|hangel|kids|kid|play|nori|노리터|놀이터|한글)/?", "destination": "/hangul/", "permanent": false },
-    { "source": "/(diet|food|health|gym|운동|식단)/?", "destination": "/fit/", "permanent": false }
+    { "source": "/hangeul", "destination": "/hangul/", "permanent": false },
+    { "source": "/hangle", "destination": "/hangul/", "permanent": false },
+    { "source": "/kids", "destination": "/hangul/", "permanent": false }
   ]
 }
