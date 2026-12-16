@@ -75,6 +75,11 @@ nav.tabs button.on{background:var(--ball);color:var(--ball-ink)}
 .side{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:4px 0}
 .side .who{font-weight:500}
 .side.win .who{font-weight:900}
+.match .draw-tag{color:var(--muted);font-weight:700}
+.tag.o{background:rgba(216,242,74,.15);border-color:rgba(216,242,74,.55);color:var(--ball)}
+.official-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer}
+.official-row.on{border-color:var(--ball);background:rgba(216,242,74,.08)}
+.official-row input{width:22px;height:22px;accent-color:#d8f24a;flex:none}
 .side.win .who::after{content:" ●";color:var(--win);font-size:10px;vertical-align:middle}
 .side .sets{display:flex;gap:6px}
 .side .sets span{width:26px;text-align:center;font-family:"Space Grotesk";font-weight:700;color:var(--muted)}
@@ -168,6 +173,28 @@ nav.sports button.on{background:var(--ball);border-color:var(--ball);color:var(-
 .sport-pick button small{font-size:12px;font-weight:500;color:var(--muted)}
 .sport-pick button.on{border-color:var(--ball);background:rgba(216,242,74,.1)}
 .sport-pick button.on small{color:var(--ball)}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;margin:6px 0 16px}
+.podium .pl{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
+.podium .nm{font-weight:900;font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.podium .sub{font-size:11px;color:var(--muted)}
+.podium .medal{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:"Space Grotesk";font-weight:700;font-size:18px;color:#1a1a12}
+.podium .step{width:100%;border-radius:12px 12px 4px 4px;display:flex;align-items:flex-start;justify-content:center;padding-top:10px;font-family:"Space Grotesk";font-weight:700;font-size:20px}
+.podium .p1 .medal{background:#e9c94b}.podium .p1 .step{height:104px;background:linear-gradient(180deg,rgba(233,201,75,.35),rgba(233,201,75,.08));border:1px solid rgba(233,201,75,.6)}
+.podium .p2 .medal{background:#c9d2d8}.podium .p2 .step{height:78px;background:linear-gradient(180deg,rgba(201,210,216,.28),rgba(201,210,216,.06));border:1px solid rgba(201,210,216,.45)}
+.podium .p3 .medal{background:#d39561}.podium .p3 .step{height:60px;background:linear-gradient(180deg,rgba(211,149,97,.3),rgba(211,149,97,.06));border:1px solid rgba(211,149,97,.5)}
+.podium .empty-pl{opacity:.35}
+.ltable{width:100%;border-collapse:collapse;font-size:13px}
+.ltable th{font-size:11px;color:var(--muted);font-weight:500;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+.ltable th:nth-child(2),.ltable td:nth-child(2){text-align:left}
+.ltable td{padding:10px 4px;border-bottom:1px solid #1d3025;text-align:right;font-family:"Space Grotesk","Noto Sans KR",sans-serif}
+.ltable td:nth-child(2){font-family:"Noto Sans KR",sans-serif;font-weight:700}
+.ltable td.pts{color:var(--ball);font-weight:700;font-size:15px}
+.league-status{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.league-status.live{background:rgba(240,183,74,.15);color:var(--pending);border:1px solid rgba(240,183,74,.5)}
+.league-status.done{background:rgba(47,122,82,.25);color:#9fe0b9;border:1px solid var(--court)}
+.hist-row{display:flex;justify-content:space-between;gap:8px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:13px;width:100%;text-align:left}
+.hist-row .who{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.hist-row .who i{font-style:normal;font-family:"Space Grotesk";font-weight:700;margin-right:3px}
 h2.sec{font-size:15px;font-weight:900;margin:22px 0 10px}
 </style>
 </head>
@@ -215,10 +242,10 @@ h2.sec{font-size:15px;font-weight:900;margin:22px 0 10px}
 const S = {
   sb:null, me:null, adminPw:null,
   players:{}, matches:[], confirmed:[],
-  settings:{ rankingMode:'winrate', minGames:0 },
+  settings:{ rankingMode:'winrate', minGames:0, officialMult:2 },
   loaded:false, loadErr:false,
   tab:'rank', rankType:'singles', matchView:'pending', pendingRender:false,
-  sport:'tennis', runs:[], runTab:'mine', runRankBy:'dist', runMonth:''
+  sport:'tennis', leagueMonth:'', runs:[], runTab:'mine', runRankBy:'dist', runMonth:''
 };
 const ELO_START = 1500, ELO_K = 32;
 const store = {
@@ -247,8 +274,6 @@ function validMatch(m){
 async function rpc(fn, args){
   const { data, error } = await S.sb.rpc(fn, args);
   if(error) throw new Error(error.message || '요청을 처리하지 못했어요.');
-  // PIN·비밀번호가 틀리면 DB 함수가 {error:"..."}를 돌려줘요. (틀린 횟수 기록이 지워지지 않게 오류 대신 정상 응답으로 옴)
-  if(data && typeof data === 'object' && !Array.isArray(data) && typeof data.error === 'string') throw new Error(data.error);
   return data;
 }
 async function load(){
@@ -262,11 +287,11 @@ async function load(){
     if(p.error || m.error || rn.error) throw (p.error || m.error || rn.error);
     S.players = {}; for(const r of p.data){ if(!Array.isArray(r.sports)) r.sports = ['tennis']; S.players[r.id] = r; }
     S.runs = rn.data.map(r => ({ id:r.id, playerId:r.player_id, date:r.run_date, km:+r.distance_km, sec:+r.duration_sec, memo:r.memo||'', createdAt:Date.parse(r.created_at)||0 })).filter(r=>r.km>0&&r.sec>0);
-    const rows = m.data.map(r => ({ id:r.id, type:r.type, a:r.a, b:r.b, sets:r.sets, winner:r.winner,
+    const rows = m.data.map(r => ({ id:r.id, type:r.type, a:r.a, b:r.b, sets:r.sets, winner:r.winner, official:!!r.is_official,
       date:r.played_on, createdAt:Date.parse(r.created_at)||0, reportedBy:r.reported_by, status:r.status }));
     S.matches = rows.filter(r=>r.status==='pending');
     S.confirmed = rows.filter(r=>r.status==='confirmed');
-    if(s.data) S.settings = { rankingMode: s.data.ranking_mode==='elo'?'elo':'winrate', minGames: +s.data.min_games||0 };
+    if(s.data) S.settings = { rankingMode: s.data.ranking_mode==='elo'?'elo':'winrate', minGames: +s.data.min_games||0, officialMult: +s.data.official_mult||2 };
     if(S.me && !S.players[S.me.id]){ S.me = null; store.del('tl_session'); }
     if(S.me) S.me.name = pname(S.me.id);
     S.loaded = true; S.loadErr = false;
@@ -284,14 +309,12 @@ function computeStats(type){
     const A = m.a.map(get), B = m.b.map(get);
     let sa=0, sb=0, ga=0, gb=0;
     for(const s of m.sets){ const x=+s[0]||0, y=+s[1]||0; ga+=x; gb+=y; if(x>y) sa++; else if(y>x) sb++; }
-    // 결과: A팀 기준 1(승) / 0.5(무: 세트 수 동률) / 0(패)
-    const res = m.winner==='D' ? 0.5 : m.winner==='A' ? 1 : 0;
+    const aWin = m.winner==='A', draw = m.winner==='D';
     const ra = A.reduce((t,p)=>t+p.elo,0)/A.length, rb = B.reduce((t,p)=>t+p.elo,0)/B.length;
     const ea = 1/(1+Math.pow(10,(rb-ra)/400));
-    const delta = ELO_K*(res-ea);
-    const tally = (p, r) => { p.played++; if(r===0.5){ p.draws++; p.form.push('d'); } else if(r===1){ p.wins++; p.form.push('w'); } else { p.losses++; p.form.push('l'); } };
-    for(const p of A){ tally(p, res);   p.sw+=sa; p.sl+=sb; p.gw+=ga; p.gl+=gb; p.elo+=delta; }
-    for(const p of B){ tally(p, 1-res); p.sw+=sb; p.sl+=sa; p.gw+=gb; p.gl+=ga; p.elo-=delta; }
+    const delta = ELO_K*(m.official ? (+S.settings.officialMult||2) : 1)*((draw?0.5:aWin?1:0)-ea);
+    for(const p of A){ p.played++; draw?p.draws++:aWin?p.wins++:p.losses++; p.sw+=sa; p.sl+=sb; p.gw+=ga; p.gl+=gb; p.elo+=delta; p.form.push(draw?'d':aWin?'w':'l'); }
+    for(const p of B){ p.played++; draw?p.draws++:aWin?p.losses++:p.wins++; p.sw+=sb; p.sl+=sa; p.gw+=gb; p.gl+=ga; p.elo-=delta; p.form.push(draw?'d':aWin?'l':'w'); }
   }
   return Object.values(st).map(p => ({...p, rate: p.played? (p.wins + p.draws*0.5)/p.played : 0, sd:p.sw-p.sl, gd:p.gw-p.gl, form:p.form.slice(-5)}));
 }
@@ -342,15 +365,16 @@ function renderChrome(){
     : `<span style="display:inline-flex;gap:8px;margin-top:12px"><button class="btn primary sm" data-act="auth" data-mode="join">처음 참가</button><button class="btn sm" data-act="auth" data-mode="login">로그인</button></span>`;
 }
 
-const wdl = r => `${r.wins}승 ${r.draws||0}무 ${r.losses}패`;
+const rec = r => `${r.wins}승 ${r.draws||0}무 ${r.losses}패`;
 const formDots = f => f.length ? `<span class="form" title="최근 ${f.length}경기">${f.map(x=>`<i class="${x}"></i>`).join('')}</span>` : '';
 const segBtn = (key,val,label) => `<button class="${S[key]===val?'on':''}" data-act="seg" data-key="${key}" data-val="${val}">${label}</button>`;
 
 function viewRank(){
+  if(S.rankType==='league') return viewLeague();
   const {el, inel} = rankRows(S.rankType);
   const mode = S.settings.rankingMode, min = +S.settings.minGames||0;
   let h = `<div class="row-between">
-    <div class="seg">${segBtn('rankType','singles','단식')}${segBtn('rankType','doubles','복식')}</div>
+    <div class="seg">${segBtn('rankType','singles','단식')}${segBtn('rankType','doubles','복식')}${segBtn('rankType','league','리그전')}</div>
     <span class="hint">${mode==='elo'?'ELO 레이팅 순 (시작 1500)':'승률 순 (무승부는 0.5승) · 동률이면 승수 → 세트 득실 → 게임 득실'}</span></div>`;
   if(!el.length && !inel.length)
     return h + `<div class="empty">아직 확정된 ${S.rankType==='singles'?'단식':'복식'} 경기가 없어요.<br>경기 결과를 올리고 운영자가 확정하면 여기에 순위가 나타납니다.</div>`;
@@ -360,7 +384,7 @@ function viewRank(){
     return `<button class="rank ${!inel&&i<3?'top'+(i+1):''} ${inel?'ineligible':''}" data-act="player" data-id="${esc(r.id)}">
       <div class="pos num">${inel?'–':i+1}</div>
       <div><div class="name">${esc(pname(r.id))}</div>
-        <div class="meta"><span class="num">${wdl(r)}</span><span class="num">세트 ${sign(r.sd)}</span><span class="num">게임 ${sign(r.gd)}</span>${formDots(r.form)}</div></div>
+        <div class="meta"><span class="num">${rec(r)}</span><span class="num">세트 ${sign(r.sd)}</span><span class="num">게임 ${sign(r.gd)}</span>${formDots(r.form)}</div></div>
       <div class="metric"><div class="big num">${big}</div><div class="lbl num">${lbl}</div></div></button>`;
   };
   h += `<div class="rank-list">${el.map((r,i)=>row(r,i,false)).join('')}</div>`;
@@ -368,23 +392,71 @@ function viewRank(){
   return h;
 }
 
+/* ===================== tennis: league ===================== */
+const LEAGUE_PTS = { win:3, draw:1, loss:0 };
+function leagueMatches(ym){ return S.confirmed.filter(m=>validMatch(m) && m.official && (!ym || (m.date||'').slice(0,7)===ym)); }
+function leagueStandings(ym){
+  const st = {};
+  const get = id => st[id] || (st[id] = {id, played:0, wins:0, draws:0, losses:0, pts:0, sw:0, sl:0, gw:0, gl:0});
+  for(const m of leagueMatches(ym)){
+    let sa=0, sb=0, ga=0, gb=0;
+    for(const x of m.sets){ const a=+x[0]||0, b=+x[1]||0; ga+=a; gb+=b; if(a>b) sa++; else if(b>a) sb++; }
+    const draw = m.winner==='D', aWin = m.winner==='A';
+    for(const id of m.a){ const p=get(id); p.played++; if(draw){p.draws++;p.pts+=LEAGUE_PTS.draw;} else if(aWin){p.wins++;p.pts+=LEAGUE_PTS.win;} else {p.losses++;} p.sw+=sa; p.sl+=sb; p.gw+=ga; p.gl+=gb; }
+    for(const id of m.b){ const p=get(id); p.played++; if(draw){p.draws++;p.pts+=LEAGUE_PTS.draw;} else if(!aWin){p.wins++;p.pts+=LEAGUE_PTS.win;} else {p.losses++;} p.sw+=sb; p.sl+=sa; p.gw+=gb; p.gl+=ga; }
+  }
+  return Object.values(st).map(p=>({...p, rate: p.played ? (p.wins+p.draws*0.5)/p.played : 0, sd:p.sw-p.sl, gd:p.gw-p.gl}))
+    .sort((a,b)=> b.pts-a.pts || b.rate-a.rate || b.sd-a.sd || b.gd-a.gd || pname(a.id).localeCompare(pname(b.id),'ko'));
+}
+function leagueMonths(){ return [...new Set(leagueMatches().map(m=>(m.date||'').slice(0,7)))].filter(Boolean).sort(); }
+function viewLeague(){
+  const cur = ymOf(today()), months = leagueMonths();
+  if(!S.leagueMonth) S.leagueMonth = months.length ? months[months.length-1] : cur;
+  const ym = S.leagueMonth, first = months[0] || cur;
+  const rows = leagueStandings(ym), live = ym >= cur;
+  const pendingN = S.matches.filter(m=>validMatch(m) && m.official && (m.date||'').slice(0,7)===ym).length;
+  let h = `<div class="row-between"><div class="seg">${segBtn('rankType','singles','단식')}${segBtn('rankType','doubles','복식')}${segBtn('rankType','league','리그전')}</div>
+    <span class="hint">승 ${LEAGUE_PTS.win}점 · 무 ${LEAGUE_PTS.draw}점 · 패 0점</span></div>
+    <div class="month-nav"><button class="btn sm" data-act="leagueMonth" data-d="-1" aria-label="이전 리그전" ${ym<=first?'disabled':''}>‹</button>
+      <b>${ymFull(ym)} 리그전<span class="league-status ${live?'live':'done'}">${live?'진행 중':'최종'}</span></b>
+      <button class="btn sm" data-act="leagueMonth" data-d="1" aria-label="다음 리그전" ${ym>=cur?'disabled':''}>›</button></div>`;
+  if(!rows.length){
+    h += `<div class="empty">${ymLabel(ym)} 리그전 경기가 아직 없어요.<br>결과를 올릴 때 ‘리그전 경기’에 체크하면 여기에 순위가 나와요.${pendingN?`<br><b>확정 대기 중인 리그전 경기 ${pendingN}건</b>은 운영자가 확정하면 반영돼요.`:''}</div>`;
+  } else {
+    const pl = (r, k) => r
+      ? `<button class="pl p${k}" data-act="player" data-id="${esc(r.id)}" style="background:none;border:0;padding:0;color:inherit"><span class="medal">${k}</span><span class="nm">${esc(pname(r.id))}</span><span class="sub num">${r.pts}점 · ${rec(r)}</span><span class="step">${k}위</span></button>`
+      : `<div class="pl p${k} empty-pl"><span class="medal">${k}</span><span class="nm">–</span><span class="sub">&nbsp;</span><span class="step">${k}위</span></div>`;
+    h += `<div class="podium" aria-label="${ymLabel(ym)} 리그전 1~3위">${pl(rows[1],2)}${pl(rows[0],1)}${pl(rows[2],3)}</div>`;
+    h += `<div class="card" style="padding:8px 12px;overflow-x:auto"><table class="ltable"><thead><tr><th style="text-align:center">순위</th><th>이름</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>세트</th><th>승점</th></tr></thead><tbody>
+      ${rows.map((r,i)=>`<tr><td style="text-align:center;color:${i<3?['#e9c94b','#c9d2d8','#d39561'][i]:'var(--muted)'};font-weight:700">${i+1}</td><td>${esc(pname(r.id))}${r.id===myId()?' <span class="tag">나</span>':''}</td><td>${r.played}</td><td>${r.wins}</td><td>${r.draws}</td><td>${r.losses}</td><td>${sign(r.sd)}</td><td class="pts">${r.pts}</td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="hint" style="margin-top:8px">승점이 같으면 승률 → 세트 득실 → 게임 득실 순이에요. 단식·복식 리그전 경기를 합쳐 개인별로 계산하고, 이 경기들은 단식·복식 전체 승률에도 그대로 들어가요.${pendingN?` 확정 대기 중인 리그전 경기 ${pendingN}건은 확정되면 반영돼요.`:''}</p>`;
+  }
+  const past = months.filter(m=>m<cur).reverse();
+  if(past.length){
+    h += `<h2 class="sec">역대 리그전 입상자</h2><div class="stack">${past.map(m=>{ const r = leagueStandings(m);
+      return `<button class="hist-row" data-act="leagueGo" data-ym="${m}"><b>${ymFull(m)}</b><span class="who">${r.slice(0,3).map((x,i)=>`<span><i style="color:${['#e9c94b','#c9d2d8','#d39561'][i]}">${i+1}</i>${esc(pname(x.id))}</span>`).join('')}</span></button>`; }).join('')}</div>`;
+  }
+  return h;
+}
+
 function matchCard(m, pending, noActions){
-  const aWin = m.winner==='A', bWin = m.winner==='B', draw = m.winner==='D';
+  const aWin = m.winner==='A', draw = m.winner==='D';
   const setsA = m.sets.map(s=>`<span class="${+s[0]>+s[1]?'hi':''}">${+s[0]}</span>`).join('');
   const setsB = m.sets.map(s=>`<span class="${+s[1]>+s[0]?'hi':''}">${+s[1]}</span>`).join('');
   const names = ids => ids.map(id=>esc(pname(id))).join(' · ');
   let actions = '';
   if(!noActions){
     if(pending){
-      if(isAdmin()) actions = `<button class="btn sm danger" data-act="reject" data-id="${esc(m.id)}">삭제</button><button class="btn sm primary" data-act="confirm" data-id="${esc(m.id)}">확정</button>`;
+      if(isAdmin()) actions = `<button class="btn sm" data-act="toggleOfficial" data-id="${esc(m.id)}" data-v="${m.official?0:1}">${m.official?'리그전 해제':'리그전으로'}</button><button class="btn sm danger" data-act="reject" data-id="${esc(m.id)}">삭제</button><button class="btn sm primary" data-act="confirm" data-id="${esc(m.id)}">확정</button>`;
       else if(m.reportedBy && m.reportedBy===myId()) actions = `<button class="btn sm danger" data-act="cancel" data-id="${esc(m.id)}">내 입력 취소</button>`;
-    } else if(isAdmin()) actions = `<button class="btn sm" data-act="unconfirm" data-id="${esc(m.id)}">확정 취소</button>`;
+    } else if(isAdmin()) actions = `<button class="btn sm" data-act="toggleOfficial" data-id="${esc(m.id)}" data-v="${m.official?0:1}">${m.official?'리그전 해제':'리그전으로'}</button><button class="btn sm" data-act="unconfirm" data-id="${esc(m.id)}">확정 취소</button>`;
   }
   return `<div class="match ${pending?'pending':''}">
-    <div class="match-top"><span>${fmtDate(m.date)} · <span class="tag">${m.type==='singles'?'단식':'복식'}</span>${draw?' <span class="tag">무승부</span>':''}</span>
+    <div class="match-top"><span>${fmtDate(m.date)} · <span class="tag">${m.type==='singles'?'단식':'복식'}</span>${m.official?' <span class="tag o">리그전</span>':''}</span>
       <span>${pending?'<span class="tag p">확정 대기</span>':'<span class="tag c">확정</span>'}${m.reportedBy&&S.players[m.reportedBy]?` · 입력 ${esc(pname(m.reportedBy))}`:''}</span></div>
-    <div class="side ${aWin?'win':''}"><div class="who">${names(m.a)}</div><div class="sets">${setsA}</div></div>
-    <div class="side ${bWin?'win':''}"><div class="who">${names(m.b)}</div><div class="sets">${setsB}</div></div>
+    ${draw?'<div class="draw-tag" style="font-size:12px;margin-bottom:2px">무승부</div>':''}<div class="side ${aWin?'win':''}"><div class="who">${names(m.a)}</div><div class="sets">${setsA}</div></div>
+    <div class="side ${!aWin&&!draw?'win':''}"><div class="who">${names(m.b)}</div><div class="sets">${setsB}</div></div>
     ${actions?`<div class="match-actions">${actions}</div>`:''}</div>`;
 }
 const byRecent = (x,y)=> (y.date||'').localeCompare(x.date||'') || (y.createdAt||0)-(x.createdAt||0);
@@ -407,7 +479,7 @@ function viewPlayers(){
   if(!ids.length) return h + `<div class="empty">아직 참가한 선수가 없어요.</div>`;
   h += `<div class="stack">` + ids.map(id=>{
     const s=st[id]?.singles, d=st[id]?.doubles;
-    const txt = [s?`단식 ${wdl(s)}`:'', d?`복식 ${wdl(d)}`:''].filter(Boolean).join(' · ') || '경기 기록 없음';
+    const txt = [s?`단식 ${rec(s)}`:'', d?`복식 ${rec(d)}`:''].filter(Boolean).join(' · ') || '경기 기록 없음';
     return `<button class="player-row" data-act="player" data-id="${esc(id)}"><span><b>${esc(pname(id))}</b>${id===myId()?' <span class="tag">나</span>':''}${S.players[id].guest?' <span class="tag">운영자 등록</span>':''}</span><span class="r num">${txt}</span></button>`;
   }).join('') + `</div>`;
   if(S.me) h += `<div style="margin-top:14px;text-align:right"><button class="btn sm" data-act="rename" data-id="${esc(myId())}">내 이름 바꾸기</button></div>`;
@@ -430,6 +502,9 @@ function viewAdmin(){
     </div>
     <div style="margin-top:12px"><label class="f" for="minGames">순위에 반영할 최소 경기 수</label>
       <input class="inp num" id="minGames" type="number" min="0" max="50" value="${+S.settings.minGames||0}" style="max-width:120px"></div>
+    <div style="margin-top:12px"><label class="f" for="offMult">리그전 레이팅 가중치</label>
+      <select class="inp" id="offMult" style="max-width:200px">${[1,1.5,2,3].map(v=>`<option value="${v}" ${+S.settings.officialMult===v?'selected':''}>${v===1?'일반 경기와 같게':v+'배'}</option>`).join('')}</select>
+      <p class="hint" style="margin-top:6px">리그전 경기는 레이팅이 이만큼 더 크게 오르내려요. 승률 계산은 일반 경기와 같아요.</p></div>
     <p class="hint" style="margin-top:10px">레이팅은 지금까지 확정된 모든 경기로 계속 계산되고 있어서, 언제 바꿔도 과거 기록이 그대로 반영돼요.</p>
     <div style="text-align:right;margin-top:12px"><button class="btn primary" data-act="saveSettings">저장</button></div>
   </div>
@@ -772,7 +847,7 @@ function openRunForm(){
 }
 
 /* ===================== modals ===================== */
-function openModal(html){ $('#modal').innerHTML = html; $('#overlay').classList.add('open'); }
+function openModal(html){ const old = $('#modal'), m = old.cloneNode(false); old.replaceWith(m); m.innerHTML = html; $('#overlay').classList.add('open'); }
 function closeModal(){ $('#overlay').classList.remove('open'); $('#modal').innerHTML=''; if(S.pendingRender) render(); }
 $('#overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') closeModal(); });
 
@@ -831,7 +906,8 @@ function playerOptions(sel){
 }
 function openMatchForm(){
   if(!S.me) return openAuth('login');
-  const F = { type: S.rankType };
+  const fromLeague = S.tab==='rank' && S.rankType==='league';
+  const F = { type: S.rankType==='doubles' ? 'doubles' : 'singles' };
   openModal(`<h3>경기 결과 입력</h3>
     <div class="seg" id="mfType" style="margin-bottom:14px"><button data-t="singles">단식</button><button data-t="doubles">복식</button></div>
     <div class="vs">
@@ -840,8 +916,10 @@ function openMatchForm(){
     </div>
     <div style="margin-top:14px"><label class="f">세트 스코어 (게임 수)</label>
       <div class="setgrid" id="setGrid"><span></span><span class="h">A팀</span><span class="h">B팀</span><span></span></div>
-      <button class="set-add" id="setAdd" type="button">+ 세트 추가</button></div>
+      <button class="set-add" id="setAdd" type="button">+ 세트 추가</button>
+      <p class="hint" style="margin-top:6px">이긴 세트 수가 같으면 무승부로 기록돼요. (예: 1-1, 또는 한 세트 4-4로 끝남)</p></div>
     <div style="margin-top:12px"><label class="f" for="mDate">경기 날짜</label><input class="inp" type="date" id="mDate" value="${today()}"></div>
+    <label class="official-row" id="mOffRow"><span><b>리그전 경기</b><span class="hint" style="display:block;margin-top:2px">리그전(정기전) 경기면 체크하세요. 전체 승률에도 들어가고, 리그전 순위가 따로 매겨져요.</span></span><input type="checkbox" id="mOfficial" ${fromLeague?'checked':''}></label>
     <div class="preview" id="mPrev">스코어를 입력하면 결과가 여기에 보여요.</div>
     <div class="err" id="mErr"></div>
     <div class="modal-foot"><button class="btn" data-act="close">취소</button><button class="btn primary" id="mSubmit">올리기</button></div>`);
@@ -855,7 +933,7 @@ function openMatchForm(){
       const x=ins[0].value.trim(), y=ins[1].value.trim();
       if(x===''&&y==='') continue;
       if(!/^\d{1,2}$/.test(x)||!/^\d{1,2}$/.test(y)){ bad='세트 스코어는 숫자로 양쪽 모두 입력해 주세요.'; continue; }
-      if(+x===+y){ bad=`${i}세트가 동점이에요. 이긴 쪽이 있어야 해요.`; continue; }
+      if(+x===0&&+y===0){ bad=`${i}세트가 0-0이에요. 점수를 확인해 주세요.`; continue; }
       sets.push([+x,+y]);
     }
     const sa = sets.filter(s=>s[0]>s[1]).length, sb = sets.filter(s=>s[1]>s[0]).length;
@@ -871,12 +949,11 @@ function openMatchForm(){
   const upd = () => {
     const r = read();
     const names = ids => ids.filter(Boolean).map(pname).join(' · ') || '?';
-    $('#mPrev').innerHTML = (r.sets.length && r.sa===r.sb)
-      ? `<b>무승부</b> · 세트 <span class="num">${r.sa}-${r.sb}</span> <span class="hint num">(${r.sets.map(s=>s.join('-')).join(', ')})</span>`
-      : r.sets.length
-      ? `<b>${esc(names(r.winner==='A'?r.a:r.b))}</b> 승 · 세트 <span class="num">${Math.max(r.sa,r.sb)}-${Math.min(r.sa,r.sb)}</span> <span class="hint num">(${r.sets.map(s=>s.join('-')).join(', ')})</span>`
-      : '스코어를 입력하면 결과가 여기에 보여요.';
+    $('#mPrev').innerHTML = !r.sets.length ? '스코어를 입력하면 결과가 여기에 보여요.'
+      : r.winner==='D' ? `<b>무승부</b> · 세트 <span class="num">${r.sa}-${r.sb}</span> <span class="hint num">(${r.sets.map(s=>s.join('-')).join(', ')})</span>`
+      : `<b>${esc(names(r.winner==='A'?r.a:r.b))}</b> 승 · 세트 <span class="num">${Math.max(r.sa,r.sb)}-${Math.min(r.sa,r.sb)}</span> <span class="hint num">(${r.sets.map(s=>s.join('-')).join(', ')})</span>`;
     $('#mErr').textContent = '';
+    $('#mOffRow').classList.toggle('on', $('#mOfficial').checked);
   };
   const MAX_SETS = 5;
   const renumber = () => {
@@ -902,7 +979,7 @@ function openMatchForm(){
     if(r.err){ $('#mErr').textContent = r.err; return; }
     busy($('#mSubmit'), true, '올리는 중…');
     try{
-      await rpc('report_match', { p_player:myId(), p_pin:S.me.pin, p_type:F.type, p_a:r.a, p_b:r.b, p_sets:r.sets, p_date:r.date });
+      await rpc('report_match', { p_player:myId(), p_pin:S.me.pin, p_type:F.type, p_a:r.a, p_b:r.b, p_sets:r.sets, p_date:r.date, p_official:$('#mOfficial').checked });
       closeModal(); S.tab='matches'; S.matchView='pending'; await load(); toast('결과를 올렸어요. 운영자 확정을 기다려요.');
     }catch(e){ $('#mErr').textContent = e.message; busy($('#mSubmit'), false, '올리기'); }
   };
@@ -976,6 +1053,9 @@ document.addEventListener('click', async e => {
       case 'confirm': busy(t,true); await rpc('admin_confirm',{p_pw:pw,p_ids:[id]}); await load(); return toast('확정했어요.');
       case 'reject': return openConfirmDialog('이 경기 결과를 삭제할까요?','삭제', ()=>rpc('admin_delete_match',{p_pw:pw,p_id:id}));
       case 'cancel': return openConfirmDialog('내가 올린 결과를 취소할까요?','취소하기', ()=>rpc('cancel_match',{p_player:myId(),p_pin:S.me.pin,p_id:id}));
+      case 'leagueMonth': { const n = ymShift(S.leagueMonth, +t.dataset.d); if(n <= ymOf(today())){ S.leagueMonth = n; render(); } return; }
+      case 'leagueGo': S.leagueMonth = t.dataset.ym; render(); window.scrollTo({top:0}); return;
+      case 'toggleOfficial': busy(t,true); await rpc('admin_set_official',{p_pw:pw,p_id:id,p_val:t.dataset.v==='1'}); await load(); return toast(t.dataset.v==='1'?'리그전으로 표시했어요.':'리그전 표시를 뺐어요.');
       case 'unconfirm': return openConfirmDialog('확정을 취소하고 대기 상태로 돌릴까요?','확정 취소', ()=>rpc('admin_unconfirm',{p_pw:pw,p_id:id}));
       case 'confirmAll': {
         const ids = S.matches.filter(validMatch).map(m=>m.id);
@@ -984,7 +1064,8 @@ document.addEventListener('click', async e => {
       case 'saveSettings': {
         const mode = document.querySelector('input[name="mode"]:checked')?.value || 'winrate';
         const min = Math.max(0, Math.min(50, parseInt($('#minGames').value,10)||0));
-        busy(t,true); await rpc('admin_settings',{p_pw:pw,p_mode:mode,p_min:min}); busy(t,false); await load(); return toast('순위 기준을 저장했어요.');
+        const mult = parseFloat($('#offMult').value)||2;
+        busy(t,true); await rpc('admin_settings',{p_pw:pw,p_mode:mode,p_min:min,p_mult:mult}); busy(t,false); await load(); return toast('순위 기준을 저장했어요.');
       }
       case 'addGuest': {
         const n = $('#guestName').value.trim(); if(!n) return toast('이름을 입력해 주세요.');
