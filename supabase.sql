@@ -42,6 +42,8 @@ create index if not exists matches_reported_by_idx on public.matches (reported_b
 -- 무승부('D') 허용
 alter table public.matches drop constraint if exists matches_winner_check;
 alter table public.matches add constraint matches_winner_check check (winner in ('A','B','D'));
+-- 리그전(정기전) 경기 표시
+alter table public.matches add column if not exists is_official boolean not null default false;
 
 create table if not exists public.runs (
   id            uuid primary key default gen_random_uuid(),
@@ -61,6 +63,8 @@ create table if not exists public.settings (
   min_games     int  not null default 0 check (min_games between 0 and 50),
   admin_hash    text not null
 );
+-- 리그전 경기의 레이팅 가중치 (1~5배)
+alter table public.settings add column if not exists official_mult numeric not null default 2;
 
 -- PIN / 운영자 비밀번호 실패 기록 (아무도 직접 읽거나 쓸 수 없음)
 create table if not exists public.auth_fails (
@@ -88,7 +92,7 @@ create policy "runs are public" on public.runs for select using (true);
 
 -- PIN과 운영자 비밀번호 열은 읽을 수 없게 열 단위로만 공개
 grant select (id, name, guest, created_at, sports) on public.players to anon, authenticated;
-grant select (ranking_mode, min_games) on public.settings to anon, authenticated;
+grant select (ranking_mode, min_games, official_mult) on public.settings to anon, authenticated;
 drop policy if exists "players are public" on public.players;
 create policy "players are public" on public.players for select using (true);
 drop policy if exists "settings are public" on public.settings;
@@ -97,7 +101,7 @@ create policy "settings are public" on public.settings for select using (true);
 create or replace view public.v_players with (security_invoker = on) as
   select id, name, guest, created_at, sports from public.players;
 create or replace view public.v_settings with (security_invoker = on) as
-  select ranking_mode, min_games from public.settings;
+  select ranking_mode, min_games, official_mult from public.settings;
 revoke all on public.v_players, public.v_settings from anon, authenticated;
 grant select on public.v_players, public.v_settings to anon, authenticated;
 
@@ -109,6 +113,11 @@ drop function if exists public.join_league(text, text);
 drop function if exists public.login(text, text);
 drop function if exists public.rename_me(uuid, text, text);
 drop function if exists public.report_match(uuid, text, text, uuid[], uuid[], jsonb, date);
+drop function if exists public.report_match(uuid, text, text, uuid[], uuid[], jsonb, date, boolean);
+drop function if exists public.admin_report_match(text, text, uuid[], uuid[], jsonb, date);
+drop function if exists public.admin_report_match(text, text, uuid[], uuid[], jsonb, date, boolean);
+drop function if exists public.admin_settings(text, text, int, numeric);
+drop function if exists public.admin_set_official(text, uuid, boolean);
 drop function if exists public.cancel_match(uuid, text, uuid);
 drop function if exists public.add_sport(uuid, text, text);
 drop function if exists public.add_run(uuid, text, date, numeric, int, text);
@@ -278,7 +287,7 @@ end $$;
 
 -- 경기 결과 올리기 (본인이 뛴 경기만). 세트 수가 같으면 무승부('D')
 create or replace function public.report_match(
-  p_player uuid, p_pin text, p_type text, p_a uuid[], p_b uuid[], p_sets jsonb, p_date date
+  p_player uuid, p_pin text, p_type text, p_a uuid[], p_b uuid[], p_sets jsonb, p_date date, p_official boolean default false
 ) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
 declare
@@ -312,21 +321,21 @@ begin
       raise exception '세트 스코어 형식이 올바르지 않아요.';
     end if;
     x := (s->>0)::numeric::int; y := (s->>1)::numeric::int;
-    if x < 0 or y < 0 or x > 99 or y > 99 or x = y then
-      raise exception '세트 스코어를 확인해 주세요. (동점 세트는 안 돼요)';
+    if x < 0 or y < 0 or x > 99 or y > 99 or (x = 0 and y = 0) then
+      raise exception '세트 스코어를 확인해 주세요.';
     end if;
-    if x > y then sa := sa + 1; else sb := sb + 1; end if;
+    if x > y then sa := sa + 1; elsif y > x then sb := sb + 1; end if;
     clean := clean || jsonb_build_array(jsonb_build_array(x, y));
   end loop;
-  insert into matches(type, a, b, sets, winner, played_on, reported_by)
-  values (p_type, p_a, p_b, clean, case when sa > sb then 'A' when sb > sa then 'B' else 'D' end, p_date, p_player)
+  insert into matches(type, a, b, sets, winner, played_on, reported_by, is_official)
+  values (p_type, p_a, p_b, clean, case when sa > sb then 'A' when sb > sa then 'B' else 'D' end, p_date, p_player, coalesce(p_official,false))
   returning id into v;
   return to_jsonb(v);
 end $$;
 
 -- 운영자가 누구 경기든 바로 입력 (입력하면 바로 확정)
 create or replace function public.admin_report_match(
-  p_pw text, p_type text, p_a uuid[], p_b uuid[], p_sets jsonb, p_date date
+  p_pw text, p_type text, p_a uuid[], p_b uuid[], p_sets jsonb, p_date date, p_official boolean default false
 ) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
 declare
@@ -357,14 +366,14 @@ begin
       raise exception '세트 스코어 형식이 올바르지 않아요.';
     end if;
     x := (s->>0)::numeric::int; y := (s->>1)::numeric::int;
-    if x < 0 or y < 0 or x > 99 or y > 99 or x = y then
-      raise exception '세트 스코어를 확인해 주세요. (동점 세트는 안 돼요)';
+    if x < 0 or y < 0 or x > 99 or y > 99 or (x = 0 and y = 0) then
+      raise exception '세트 스코어를 확인해 주세요.';
     end if;
-    if x > y then sa := sa + 1; else sb := sb + 1; end if;
+    if x > y then sa := sa + 1; elsif y > x then sb := sb + 1; end if;
     clean := clean || jsonb_build_array(jsonb_build_array(x, y));
   end loop;
-  insert into matches(type, a, b, sets, winner, played_on, reported_by, status, confirmed_at)
-  values (p_type, p_a, p_b, clean, case when sa > sb then 'A' when sb > sa then 'B' else 'D' end, p_date, null, 'confirmed', now())
+  insert into matches(type, a, b, sets, winner, played_on, reported_by, is_official, status, confirmed_at)
+  values (p_type, p_a, p_b, clean, case when sa > sb then 'A' when sb > sa then 'B' else 'D' end, p_date, null, coalesce(p_official,false), 'confirmed', now())
   returning id into v;
   return to_jsonb(v);
 end $$;
@@ -461,14 +470,24 @@ begin
   return null;
 end $$;
 
-create or replace function public.admin_settings(p_pw text, p_mode text, p_min int) returns jsonb
+create or replace function public.admin_settings(p_pw text, p_mode text, p_min int, p_mult numeric default null) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
 declare e jsonb;
 begin
   e := _admin(p_pw); if e is not null then return e; end if;
   if p_mode not in ('winrate','elo') then raise exception '순위 기준이 올바르지 않아요.'; end if;
-  update settings set ranking_mode = p_mode, min_games = greatest(0, least(50, coalesce(p_min,0)))
+  update settings set ranking_mode = p_mode, min_games = greatest(0, least(50, coalesce(p_min,0))),
+    official_mult = case when p_mult is null then official_mult else greatest(1, least(5, p_mult)) end
    where id = 1;
+  return null;
+end $$;
+
+create or replace function public.admin_set_official(p_pw text, p_id uuid, p_val boolean) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare e jsonb;
+begin
+  e := _admin(p_pw); if e is not null then return e; end if;
+  update matches set is_official = coalesce(p_val,false) where id = p_id;
   return null;
 end $$;
 
@@ -521,12 +540,12 @@ end $$;
 grant execute on function
   public.join_league(text,text,text[]), public.login(text,text), public.rename_me(uuid,text,text),
   public.add_sport(uuid,text,text),
-  public.report_match(uuid,text,text,uuid[],uuid[],jsonb,date), public.cancel_match(uuid,text,uuid),
+  public.report_match(uuid,text,text,uuid[],uuid[],jsonb,date,boolean), public.cancel_match(uuid,text,uuid),
   public.add_run(uuid,text,date,numeric,int,text), public.delete_run(uuid,text,uuid),
-  public.admin_report_match(text,text,uuid[],uuid[],jsonb,date),
+  public.admin_report_match(text,text,uuid[],uuid[],jsonb,date,boolean),
   public.admin_login(text), public.admin_confirm(text,uuid[]), public.admin_unconfirm(text,uuid),
   public.admin_delete_match(text,uuid), public.admin_delete_run(text,uuid),
-  public.admin_settings(text,text,int), public.admin_add_guest(text,text),
+  public.admin_settings(text,text,int,numeric), public.admin_set_official(text,uuid,boolean), public.admin_add_guest(text,text),
   public.admin_rename(text,uuid,text), public.admin_reset_pin(text,uuid,text),
   public.admin_change_password(text,text)
 to anon, authenticated;
