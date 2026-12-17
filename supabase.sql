@@ -324,6 +324,51 @@ begin
   return to_jsonb(v);
 end $$;
 
+-- 운영자가 누구 경기든 바로 입력 (입력하면 바로 확정)
+create or replace function public.admin_report_match(
+  p_pw text, p_type text, p_a uuid[], p_b uuid[], p_sets jsonb, p_date date
+) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  n int := case when p_type = 'singles' then 1 when p_type = 'doubles' then 2 else 0 end;
+  allp uuid[] := coalesce(p_a,'{}') || coalesce(p_b,'{}');
+  s jsonb; x int; y int; sa int := 0; sb int := 0; clean jsonb := '[]'::jsonb; v uuid; e jsonb;
+begin
+  e := _admin(p_pw); if e is not null then return e; end if;
+  if n = 0 then raise exception '경기 종류가 올바르지 않아요.'; end if;
+  if coalesce(cardinality(p_a),0) <> n or coalesce(cardinality(p_b),0) <> n then
+    raise exception '선수 수가 경기 종류와 맞지 않아요.';
+  end if;
+  if (select count(distinct u) from unnest(allp) u) <> cardinality(allp) then
+    raise exception '같은 선수를 두 번 고를 수 없어요.';
+  end if;
+  if (select count(*) from players where id = any(allp)) <> cardinality(allp) then
+    raise exception '등록되지 않은 선수가 있어요.';
+  end if;
+  if p_date is null or p_date > current_date + 1 or p_date < current_date - 365 then
+    raise exception '경기 날짜를 확인해 주세요.';
+  end if;
+  if jsonb_typeof(p_sets) <> 'array' or jsonb_array_length(p_sets) not between 1 and 5 then
+    raise exception '세트 스코어를 1~5세트로 입력해 주세요.';
+  end if;
+  for s in select value from jsonb_array_elements(p_sets) loop
+    if jsonb_typeof(s) <> 'array' or jsonb_array_length(s) <> 2
+       or jsonb_typeof(s->0) <> 'number' or jsonb_typeof(s->1) <> 'number' then
+      raise exception '세트 스코어 형식이 올바르지 않아요.';
+    end if;
+    x := (s->>0)::numeric::int; y := (s->>1)::numeric::int;
+    if x < 0 or y < 0 or x > 99 or y > 99 or x = y then
+      raise exception '세트 스코어를 확인해 주세요. (동점 세트는 안 돼요)';
+    end if;
+    if x > y then sa := sa + 1; else sb := sb + 1; end if;
+    clean := clean || jsonb_build_array(jsonb_build_array(x, y));
+  end loop;
+  insert into matches(type, a, b, sets, winner, played_on, reported_by, status, confirmed_at)
+  values (p_type, p_a, p_b, clean, case when sa > sb then 'A' when sb > sa then 'B' else 'D' end, p_date, null, 'confirmed', now())
+  returning id into v;
+  return to_jsonb(v);
+end $$;
+
 create or replace function public.cancel_match(p_player uuid, p_pin text, p_id uuid) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
 declare e jsonb;
@@ -478,6 +523,7 @@ grant execute on function
   public.add_sport(uuid,text,text),
   public.report_match(uuid,text,text,uuid[],uuid[],jsonb,date), public.cancel_match(uuid,text,uuid),
   public.add_run(uuid,text,date,numeric,int,text), public.delete_run(uuid,text,uuid),
+  public.admin_report_match(text,text,uuid[],uuid[],jsonb,date),
   public.admin_login(text), public.admin_confirm(text,uuid[]), public.admin_unconfirm(text,uuid),
   public.admin_delete_match(text,uuid), public.admin_delete_run(text,uuid),
   public.admin_settings(text,text,int), public.admin_add_guest(text,text),
