@@ -196,6 +196,26 @@ nav.sports button.on{background:var(--ball);border-color:var(--ball);color:var(-
 .hist-row .who{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 .hist-row .who i{font-style:normal;font-family:"Space Grotesk";font-weight:700;margin-right:3px}
 h2.sec{font-size:15px;font-weight:900;margin:22px 0 10px}
+.br-modes{flex-direction:column}
+.br-chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:13px;font-weight:700;color:var(--muted)}
+.chip.on{border-color:var(--ball);background:rgba(216,242,74,.12);color:var(--ball)}
+.br-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.br-sum{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-bottom:10px}
+.br-sum b{color:var(--text)}
+.br-teams{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.br-round{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.br-rh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:4px;font-size:13px}
+.br-rh b{color:var(--ball)}
+.br-m{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #1d3025;font-size:14px}
+.br-m:first-of-type{border-top:0}
+.br-c{flex:none;width:22px;height:22px;border-radius:6px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
+.br-vs{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-width:0;font-weight:700}
+.br-vs i{font-style:normal;font-size:11px;color:var(--muted);font-weight:500}
+.br-res{font-family:"Space Grotesk";font-weight:700;color:var(--ball);font-size:13px;white-space:nowrap}
+.br-res.p{color:var(--pending)}
+.br-pl{margin-top:12px}
+.br-pl summary{cursor:pointer;color:var(--muted);font-size:13px;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -221,6 +241,7 @@ h2.sec{font-size:15px;font-weight:900;margin:22px 0 10px}
   <nav class="tabs" id="tabs">
     <button data-tab="rank" class="on">순위</button>
     <button data-tab="matches">경기</button>
+    <button data-tab="bracket">대진표</button>
     <button data-tab="players">선수</button>
     <button data-tab="admin" id="adminTab" hidden>운영</button>
   </nav>
@@ -245,7 +266,7 @@ const S = {
   settings:{ rankingMode:'winrate', minGames:0, officialMult:2 },
   loaded:false, loadErr:false,
   tab:'rank', rankType:'singles', matchView:'pending', pendingRender:false,
-  sport:'tennis', leagueMonth:'', runs:[], runTab:'mine', runRankBy:'dist', runMonth:''
+  sport:'tennis', leagueMonth:'', brackets:[], bf:null, brDraft:null, brOpen:null, runs:[], runTab:'mine', runRankBy:'dist', runMonth:''
 };
 const ELO_START = 1500, ELO_K = 32;
 const store = {
@@ -296,6 +317,9 @@ async function load(){
     if(s.data) S.settings = { rankingMode: s.data.ranking_mode==='elo'?'elo':'winrate', minGames: +s.data.min_games||0, officialMult: +s.data.official_mult||2 };
     if(S.me && !S.players[S.me.id]){ S.me = null; store.del('tl_session'); }
     if(S.me) S.me.name = pname(S.me.id);
+    try{ const br = await S.sb.from('brackets').select('*').order('created_at', {ascending:false}).limit(30);
+      S.brackets = br.error ? [] : br.data.filter(x=>x.data && Array.isArray(x.data.rounds)).map(x=>({ id:x.id, title:x.title, data:x.data, createdAt:x.created_at })); }
+    catch(e){ S.brackets = []; }
     S.loaded = true; S.loadErr = false;
   }catch(e){ console.error(e); S.loadErr = true; }
   render();
@@ -340,7 +364,7 @@ function render(){
   if(!S.loaded){ main.innerHTML = `<div class="empty">${S.loadErr ? '리그 데이터를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.' : '리그 데이터를 불러오는 중…'}</div>`; return; }
   const html = S.sport==='running'
     ? { mine:viewRunMine, charts:viewRunCharts, rank:viewRunRank }[S.runTab]()
-    : { rank:viewRank, matches:viewMatches, players:viewPlayers, admin:viewAdmin }[S.tab]();
+    : { rank:viewRank, matches:viewMatches, bracket:viewBracket, players:viewPlayers, admin:viewAdmin }[S.tab]();
   main.innerHTML = (S.loadErr ? `<div class="notice" style="margin-bottom:12px">연결이 불안정해 화면이 최신이 아닐 수 있어요.</div>` : '') + html;
   afterRenderCharts();
 }
@@ -421,7 +445,8 @@ function viewLeague(){
     <span class="hint">승 ${LEAGUE_PTS.win}점 · 무 ${LEAGUE_PTS.draw}점 · 패 0점</span></div>
     <div class="month-nav"><button class="btn sm" data-act="leagueMonth" data-d="-1" aria-label="이전 리그전" ${ym<=first?'disabled':''}>‹</button>
       <b>${ymFull(ym)} 리그전<span class="league-status ${live?'live':'done'}">${live?'진행 중':'최종'}</span></b>
-      <button class="btn sm" data-act="leagueMonth" data-d="1" aria-label="다음 리그전" ${ym>=cur?'disabled':''}>›</button></div>`;
+      <button class="btn sm" data-act="leagueMonth" data-d="1" aria-label="다음 리그전" ${ym>=cur?'disabled':''}>›</button></div>
+    <button class="hist-row" data-tab="bracket" style="margin-bottom:12px"><b>🗓️ 리그전 대진표 짜기</b><span class="hint">인원·회원만 넣으면 자동으로 ›</span></button>`;
   if(!rows.length){
     h += `<div class="empty">${ymLabel(ym)} 리그전 경기가 아직 없어요.<br>결과를 올릴 때 ‘리그전 경기’에 체크하면 여기에 순위가 나와요.${pendingN?`<br><b>확정 대기 중인 리그전 경기 ${pendingN}건</b>은 운영자가 확정하면 반영돼요.`:''}</div>`;
   } else {
@@ -440,6 +465,293 @@ function viewLeague(){
       return `<button class="hist-row" data-act="leagueGo" data-ym="${m}"><b>${ymFull(m)}</b><span class="who">${r.slice(0,3).map((x,i)=>`<span><i style="color:${['#e9c94b','#c9d2d8','#d39561'][i]}">${i+1}</i>${esc(pname(x.id))}</span>`).join('')}</span></button>`; }).join('')}</div>`;
   }
   return h;
+}
+
+/* ===================== 대진표 엔진 ===================== */
+const BR = (() => {
+  function rng(seed){ let s = (seed>>>0) || 1; return () => { s ^= s<<13; s>>>=0; s ^= s>>17; s ^= s<<5; s>>>=0; return s/4294967296; }; }
+  function shuffle(a, r){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+  // 원형 회전법: n명(홀수면 부전승 자리 추가) → n-1 라운드, 모두 한 번씩 만남
+  function circle(n){
+    const ids = [...Array(n).keys()]; if(n%2) ids.push(-1);
+    const m = ids.length, rounds = [];
+    let arr = ids.slice();
+    for(let r=0;r<m-1;r++){
+      const pairs = [];
+      for(let i=0;i<m/2;i++){ const x=arr[i], y=arr[m-1-i]; if(x>=0 && y>=0) pairs.push(r%2&&i===0?[y,x]:[x,y]); }
+      rounds.push(pairs);
+      arr = [arr[0], arr[m-1], ...arr.slice(1, m-1)];
+    }
+    return rounds;
+  }
+  // 한 라운드의 경기를 코트 수만큼 나눠 순서(타임)로 펼침. 앞 타임에 쉰 사람이 다음 타임에 먼저 들어가게.
+  function packRounds(rounds, courts, n){
+    const slots = [];
+    for(const pairs of rounds){
+      let rest = pairs.slice();
+      while(rest.length){
+        const prevRest = slots.length ? new Set(slots[slots.length-1].rest) : new Set();
+        rest.sort((p,q)=> (q.flat().filter(x=>prevRest.has(x)).length) - (p.flat().filter(x=>prevRest.has(x)).length));
+        const take = rest.splice(0, courts);
+        const playing = new Set(take.flat(2));
+        slots.push({ matches: take, rest: [...Array(n).keys()].filter(i=>!playing.has(i)) });
+      }
+    }
+    return slots;
+  }
+  function singles(n, courts){
+    const slots = packRounds(circle(n), courts, n);
+    return slots.map(s=>({ matches: s.matches.map(([x,y])=>({a:[x], b:[y]})), rest: s.rest }));
+  }
+  // 고정 파트너 복식: 팀끼리 풀리그
+  function fixedPairs(n, rating, balance, r){
+    let order = [...Array(n).keys()];
+    if(balance){ order.sort((x,y)=>rating[y]-rating[x]); const t=[]; for(let i=0;i<Math.floor(n/2);i++) t.push([order[i], order[n-1-i]]); return { teams:t, left: n%2 ? [order[Math.floor(n/2)]] : [] }; }
+    shuffle(order, r); const t=[]; for(let i=0;i+1<n;i+=2) t.push([order[i],order[i+1]]); return { teams:t, left: n%2?[order[n-1]]:[] };
+  }
+  function teamLeague(teams, courts, n){
+    const slots = packRounds(circle(teams.length), courts, teams.length);
+    return slots.map(s=>{ const m = s.matches.map(([x,y])=>({a:teams[x].slice(), b:teams[y].slice()})); const on=new Set(m.flatMap(g=>[...g.a,...g.b])); return { matches:m, rest:[...Array(n).keys()].filter(i=>!on.has(i)) }; });
+  }
+  // 섞어치기(개인전 복식): 경기 수 균등, 같은 파트너·같은 상대 반복 최소, 연속 휴식 방지, (선택) 실력 균형
+  function mixed(n, courts, games, rating, balance, seed, tries){
+    const P = Math.min(courts*4, Math.floor(n/4)*4);
+    const R = Math.ceil(n*games/P);
+    let best = null;
+    const W = { partner: 12, opp: 3, opp2: 6, bal: balance ? 1 : 0, restRow: 20 };
+    const gameCost = (g, pc, oc) => {
+      const [a0,a1,b0,b1] = g;
+      let c = W.partner*(pc[a0][a1] + pc[b0][b1]);
+      for(const x of [a0,a1]) for(const y of [b0,b1]){ const k=oc[x][y]; c += W.opp*k + (k>=2?W.opp2*(k-1):0); }
+      if(W.bal) c += Math.abs((rating[a0]+rating[a1])-(rating[b0]+rating[b1]))/40;
+      return c;
+    };
+    const bestPairing = (q, pc, oc) => {
+      const opts = [[q[0],q[1],q[2],q[3]],[q[0],q[2],q[1],q[3]],[q[0],q[3],q[1],q[2]]];
+      let bg=null, bc=1e9; for(const g of opts){ const c=gameCost(g,pc,oc); if(c<bc){bc=c;bg=g;} } return [bg,bc];
+    };
+    for(let t=0;t<tries;t++){
+      const r = rng(seed*7919 + t*104729 + 1);
+      const pc = [...Array(n)].map(()=>Array(n).fill(0)), oc = [...Array(n)].map(()=>Array(n).fill(0));
+      const played = Array(n).fill(0); let lastRest = new Set(); let cost = 0;
+      const rounds = [];
+      for(let k=0;k<R;k++){
+        const need = Math.min(P, Math.floor((n*games - played.reduce((s,x)=>s+x,0) + 3)/4)*4 || P);
+        const take = Math.max(4, Math.min(P, need));
+        const cand = shuffle([...Array(n).keys()], r).sort((x,y)=> (played[x]-played[y]) || ((lastRest.has(y)?1:0)-(lastRest.has(x)?1:0)));
+        const on = cand.slice(0, take), bench = cand.slice(take);
+        // 쉬는 사람도 바꿔 볼 수 있게: 경기 수가 같은 사람끼리만 교체 (경기 수 균등 유지)
+        const benchCost = b => b.reduce((s,i)=>s + (lastRest.has(i)?W.restRow:0), 0);
+        let groups = []; shuffle(on, r); for(let i=0;i<on.length;i+=4) groups.push(on.slice(i,i+4));
+        const evalAll = () => groups.reduce((s,q)=>s+bestPairing(q,pc,oc)[1],0) + benchCost(bench);
+        let cur = evalAll();
+        for(let it=0; it<160; it++){
+          const gi=Math.floor(r()*groups.length), pi=Math.floor(r()*4);
+          if(bench.length && (groups.length===1 || r()<0.35)){
+            const bi=Math.floor(r()*bench.length), x=groups[gi][pi], y=bench[bi];
+            if(played[x]!==played[y]) continue;
+            groups[gi][pi]=y; bench[bi]=x;
+            const c=evalAll(); if(c<=cur) cur=c; else { groups[gi][pi]=x; bench[bi]=y; }
+          } else if(groups.length>1){
+            let gj=Math.floor(r()*groups.length); if(gi===gj) gj=(gj+1)%groups.length;
+            const pj=Math.floor(r()*4);
+            [groups[gi][pi], groups[gj][pj]] = [groups[gj][pj], groups[gi][pi]];
+            const c=evalAll(); if(c<=cur) cur=c; else [groups[gi][pi], groups[gj][pj]] = [groups[gj][pj], groups[gi][pi]];
+          }
+        }
+        const matches = groups.map(q=>{ const [g,c]=bestPairing(q,pc,oc); cost+=c; return {a:[g[0],g[1]], b:[g[2],g[3]]}; });
+        for(const m of matches){
+          pc[m.a[0]][m.a[1]]++; pc[m.a[1]][m.a[0]]++; pc[m.b[0]][m.b[1]]++; pc[m.b[1]][m.b[0]]++;
+          for(const x of m.a) for(const y of m.b){ oc[x][y]++; oc[y][x]++; }
+          for(const x of [...m.a,...m.b]) played[x]++;
+        }
+        const onS = new Set(groups.flat()); const rest = [...Array(n).keys()].filter(i=>!onS.has(i));
+        for(const i of rest) if(lastRest.has(i)) cost += W.restRow;
+        lastRest = new Set(rest);
+        rounds.push({ matches, rest });
+        if(Math.min(...played) >= games) break;
+      }
+      const spread = Math.max(...played) - Math.min(...played);
+      cost += spread*50;
+      if(!best || cost < best.cost) best = { cost, rounds };
+    }
+    return best.rounds;
+  }
+  function stats(n, rounds){
+    const pc = [...Array(n)].map(()=>Array(n).fill(0)), oc = [...Array(n)].map(()=>Array(n).fill(0)), played=Array(n).fill(0), rest=Array(n).fill(0);
+    let restRow = 0; let prev = new Set();
+    for(const r of rounds){
+      for(const m of r.matches){ const all=[...m.a,...m.b]; all.forEach(x=>played[x]++);
+        if(m.a.length===2){ pc[m.a[0]][m.a[1]]++; pc[m.a[1]][m.a[0]]++; pc[m.b[0]][m.b[1]]++; pc[m.b[1]][m.b[0]]++; }
+        for(const x of m.a) for(const y of m.b){ oc[x][y]++; oc[y][x]++; } }
+      r.rest.forEach(x=>{ rest[x]++; if(prev.has(x)) restRow++; }); prev = new Set(r.rest);
+    }
+    let pRep=0, oRep=0; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){ if(pc[i][j]>1) pRep+=pc[i][j]-1; if(oc[i][j]>2) oRep+=oc[i][j]-2; }
+    return { played, rest, pRep, oRep, restRow, minG:Math.min(...played), maxG:Math.max(...played) };
+  }
+  return { circle, singles, fixedPairs, teamLeague, mixed, stats, shuffle, rng };
+})();
+
+/* ===================== tennis: 대진표 ===================== */
+const BR_MODES = {
+  mix:    { t:'복식 섞어치기', d:'매 경기 파트너가 바뀌는 개인전. 같은 파트너·같은 상대는 되도록 다시 안 만나요.' },
+  fixed:  { t:'복식 고정 파트너', d:'두 명씩 팀을 짜서 팀끼리 한 번씩 모두 붙어요.' },
+  single: { t:'단식 풀리그', d:'모든 선수가 서로 한 번씩 붙어요. 홀수면 한 명씩 돌아가며 쉬어요.' }
+};
+function brDefaults(){ return { mode:'mix', ids:[], extra:[], count:'', courts:2, games:4, balance:true, date:today(), seed:1 }; }
+function brRating(id){
+  if(!id) return ELO_START;
+  const d = computeStats('doubles').find(r=>r.id===id), s = computeStats('singles').find(r=>r.id===id);
+  return Math.round((d&&d.played?d.elo:null) ?? (s&&s.played?s.elo:null) ?? ELO_START);
+}
+function brPeople(f){
+  const ppl = f.ids.filter(id=>S.players[id]).map(id=>({id, name:pname(id)}));
+  f.extra.forEach(n=>ppl.push({id:null, name:n}));
+  const cnt = parseInt(f.count,10);
+  if(!ppl.length && cnt>0) for(let i=1;i<=Math.min(cnt,40);i++) ppl.push({id:null, name:`${i}번`});
+  return ppl;
+}
+function brBuild(f){
+  const ppl = brPeople(f), n = ppl.length, courts = Math.max(1, Math.min(8, +f.courts||1));
+  if(f.mode==='single' && n<2) return { err:'단식은 2명 이상이어야 해요.' };
+  if(f.mode!=='single' && n<4) return { err:'복식은 4명 이상이어야 해요.' };
+  const rating = ppl.map(p=>brRating(p.id));
+  let rounds, teams = null, left = [];
+  if(f.mode==='single') rounds = BR.singles(n, courts);
+  else if(f.mode==='fixed'){
+    const fp = BR.fixedPairs(n, rating, f.balance, BR.rng(f.seed*31+7)); teams = fp.teams; left = fp.left;
+    if(teams.length<2) return { err:'팀이 2팀 이상이어야 해요. (4명 이상)' };
+    rounds = BR.teamLeague(teams, courts, n);
+  } else {
+    const games = Math.max(1, Math.min(10, +f.games||4));
+    rounds = BR.mixed(n, courts, games, rating, f.balance, f.seed, n<=6||courts===1 ? 400 : 200);
+  }
+  return { v:1, mode:f.mode, courts, games:+f.games||0, balance:!!f.balance, date:f.date||today(), seed:f.seed,
+    people:ppl, teams, left, rounds: rounds.map(r=>({ m:r.matches.map(x=>[x.a,x.b]), r:r.rest })) };
+}
+function brTitle(b){ return `${fmtDate(b.date)} ${BR_MODES[b.mode].t}`; }
+const brName = (b, i) => b.people[i] ? b.people[i].name : '?';
+const brNames = (b, arr) => arr.map(i=>esc(brName(b,i))).join(' · ');
+const sameSet = (x, y) => x.length===y.length && x.every(v=>y.includes(v));
+// 대진표 경기와 올라온 경기 결과 연결 (같은 날짜, 같은 팀 구성)
+function brFindResult(b, a, bb){
+  const A = a.map(i=>b.people[i].id), B = bb.map(i=>b.people[i].id);
+  if(A.some(x=>!x) || B.some(x=>!x)) return null;
+  const all = S.confirmed.concat(S.matches).filter(validMatch);
+  for(const m of all){
+    if(m.date!==b.date) continue;
+    if(sameSet(m.a,A) && sameSet(m.b,B)) return { m, flip:false };
+    if(sameSet(m.a,B) && sameSet(m.b,A)) return { m, flip:true };
+  }
+  return null;
+}
+function brStats(b){
+  const n = b.people.length, played = Array(n).fill(0), rest = Array(n).fill(0);
+  b.rounds.forEach(r=>{ r.m.forEach(([a,x])=>[...a,...x].forEach(i=>played[i]++)); r.r.forEach(i=>rest[i]++); });
+  return { played, rest, total: b.rounds.reduce((s,r)=>s+r.m.length,0) };
+}
+function brRender(b, opts){
+  const st = brStats(b), canEnter = S.me || isAdmin();
+  let done = 0;
+  const lo = Math.min(...st.played), hi = Math.max(...st.played);
+  let h = `<div class="br-sum">
+    <span><b class="num">${b.people.length}</b>명</span><span>코트 <b class="num">${b.courts}</b>면</span>
+    <span>총 <b class="num">${st.total}</b>경기 · <b class="num">${b.rounds.length}</b>회차</span>
+    <span>1인당 <b class="num">${lo===hi?lo:lo+'~'+hi}</b>경기</span></div>`;
+  if(b.teams) h += `<div class="br-teams">${b.teams.map((t,i)=>`<span class="tag">${i+1}팀 ${brNames(b,t)}</span>`).join('')}${b.left&&b.left.length?`<span class="tag">짝 없음 ${brNames(b,b.left)} (매 회차 휴식)</span>`:''}</div>`;
+  h += `<div class="stack">` + b.rounds.map((r,ri)=>`<div class="br-round"><div class="br-rh"><b>${ri+1}회차</b>${r.r.length?`<span class="hint">휴식 ${brNames(b,r.r)}</span>`:''}</div>
+    ${r.m.map(([a,x],ci)=>{
+      const res = opts.saved ? brFindResult(b,a,x) : null;
+      if(res) done++;
+      let right = '';
+      if(res){
+        const sets = res.m.sets.map(s=>res.flip?`${s[1]}-${s[0]}`:`${s[0]}-${s[1]}`).join(', ');
+        right = `<span class="br-res ${res.m.status==='pending'?'p':''}">${esc(sets)}${res.m.status==='pending'?' · 대기':''}</span>`;
+      } else if(opts.saved && canEnter && [...a,...x].every(i=>b.people[i].id) && (isAdmin() || [...a,...x].some(i=>b.people[i].id===myId()))){
+        right = `<button class="btn sm" data-act="brEnter" data-r="${ri}" data-c="${ci}">결과 입력</button>`;
+      }
+      return `<div class="br-m"><span class="br-c num">${ci+1}</span><span class="br-vs"><span>${brNames(b,a)}</span><i>vs</i><span>${brNames(b,x)}</span></span>${right}</div>`;
+    }).join('')}</div>`).join('') + `</div>`;
+  h += `<details class="br-pl"><summary>선수별 경기 수 · 휴식</summary><table class="ltable"><thead><tr><th>#</th><th>이름</th><th>경기</th><th>휴식</th></tr></thead><tbody>
+    ${b.people.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}${p.id?'':' <span class="hint">(손님)</span>'}</td><td>${st.played[i]}</td><td>${st.rest[i]}</td></tr>`).join('')}</tbody></table></details>`;
+  if(opts.saved) h = `<div class="hint" style="margin-bottom:8px">진행 <b class="num">${done}</b> / ${st.total}경기 · 결과는 같은 날짜로 올라온 같은 팀 경기를 찾아 자동으로 표시돼요.</div>` + h;
+  return h;
+}
+function brText(b){
+  const lines = [`🎾 ${brTitle(b)} 대진표`, `${b.people.length}명 · 코트 ${b.courts}면`];
+  if(b.teams) lines.push('팀: ' + b.teams.map((t,i)=>`${i+1}팀(${t.map(x=>brName(b,x)).join('·')})`).join(' '));
+  b.rounds.forEach((r,ri)=>{
+    lines.push('', `[${ri+1}회차]`);
+    r.m.forEach(([a,x],ci)=>lines.push(`코트${ci+1}: ${a.map(i=>brName(b,i)).join('·')} vs ${x.map(i=>brName(b,i)).join('·')}`));
+    if(r.r.length) lines.push(`휴식: ${r.r.map(i=>brName(b,i)).join(', ')}`);
+  });
+  return lines.join('\n');
+}
+function brLocal(){ const v = store.get('tl_brackets'); return Array.isArray(v) ? v : []; }
+function brAll(){ return S.brackets.map(x=>({...x, shared:true})).concat(brLocal().map(x=>({...x, shared:false}))); }
+
+function viewBracket(){
+  const f = S.bf || (S.bf = brDefaults());
+  // 저장된 대진표 보기
+  if(S.brOpen){
+    const it = brAll().find(x=>x.id===S.brOpen);
+    if(!it){ S.brOpen = null; return viewBracket(); }
+    return `<div class="row-between"><button class="btn sm" data-act="brBack">‹ 목록</button>
+      <span><button class="btn sm" data-act="brCopy" data-id="${esc(it.id)}">카톡용 복사</button>
+      ${(it.shared ? isAdmin() : true)?`<button class="btn sm danger" data-act="brDel" data-id="${esc(it.id)}">삭제</button>`:''}</span></div>
+      <h2 class="sec" style="margin-top:12px">${esc(it.title)} ${it.shared?'<span class="tag c">공유됨</span>':'<span class="tag">이 기기</span>'}</h2>
+      ${brRender(it.data, {saved:true})}`;
+  }
+  // 목록 + 만들기
+  const list = brAll();
+  let h = `<div class="card br-intro"><b>리그전 대진표 짜기</b><p class="hint" style="margin-top:4px">회원을 고르거나 인원수만 넣으면 코트 수에 맞춰 대진표를 자동으로 짜 줘요. 경기 수는 고르게, 같은 파트너·같은 상대는 되도록 겹치지 않게, 연달아 쉬는 사람은 없게 맞춰요.</p></div>`;
+  if(list.length){
+    h += `<h2 class="sec">저장된 대진표</h2><div class="stack">` + list.map(x=>{
+      const st = brStats(x.data);
+      return `<button class="hist-row" data-act="brOpen" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><span class="who"><span>${x.data.people.length}명 · ${st.total}경기</span>${x.shared?'<span class="tag c">공유</span>':'<span class="tag">이 기기</span>'}</span></button>`;
+    }).join('') + `</div>`;
+  }
+  const tennisIds = Object.keys(S.players).filter(id=>inSport(id,'tennis')).sort((a,b)=>pname(a).localeCompare(pname(b),'ko'));
+  const ppl = brPeople(f);
+  h += `<h2 class="sec">새 대진표</h2><div class="card">
+    <label class="f">경기 방식</label>
+    <div class="radio-row br-modes">${Object.entries(BR_MODES).map(([k,v])=>`<label class="${f.mode===k?'on':''}"><input type="radio" name="brMode" value="${k}" data-bf="mode" ${f.mode===k?'checked':''}><b>${v.t}</b><small>${v.d}</small></label>`).join('')}</div>
+
+    <label class="f" style="margin-top:14px">참가 회원 <span class="hint">(${f.ids.length}명 선택)</span></label>
+    <div class="br-chips">${tennisIds.map(id=>`<button class="chip ${f.ids.includes(id)?'on':''}" data-act="brPick" data-id="${esc(id)}">${esc(pname(id))}</button>`).join('') || '<span class="hint">등록된 회원이 없어요.</span>'}</div>
+    <div style="display:flex;gap:6px;margin-top:8px">${tennisIds.length?`<button class="btn sm" data-act="brAllPick">${f.ids.length===tennisIds.length?'모두 해제':'모두 선택'}</button>`:''}</div>
+    <label class="f" style="margin-top:12px" for="brExtra">회원 아닌 사람 추가</label>
+    <div style="display:flex;gap:8px"><input class="inp" id="brExtra" maxlength="12" placeholder="이름 (손님)"><button class="btn" data-act="brAddExtra" style="white-space:nowrap">추가</button></div>
+    ${f.extra.length?`<div class="br-chips" style="margin-top:8px">${f.extra.map((n,i)=>`<button class="chip on" data-act="brDelExtra" data-i="${i}">${esc(n)} ×</button>`).join('')}</div>`:''}
+    ${!f.ids.length && !f.extra.length ? `<label class="f" style="margin-top:12px" for="brCount">또는 인원수만 넣기</label>
+      <input class="inp num" id="brCount" data-bf="count" type="number" min="2" max="40" inputmode="numeric" value="${esc(f.count)}" placeholder="예: 10 → 1번~10번으로 짜요" style="max-width:240px">`:''}
+
+    <div class="br-grid" style="margin-top:14px">
+      <div><label class="f" for="brCourts">코트 수</label><select class="inp" id="brCourts" data-bf="courts">${[1,2,3,4,5,6].map(v=>`<option ${+f.courts===v?'selected':''}>${v}</option>`).join('')}</select></div>
+      ${f.mode==='mix'?`<div><label class="f" for="brGames">1인당 경기 수</label><select class="inp" id="brGames" data-bf="games">${[2,3,4,5,6,7,8].map(v=>`<option ${+f.games===v?'selected':''}>${v}</option>`).join('')}</select></div>`:''}
+      <div><label class="f" for="brDate">경기 날짜</label><input class="inp" type="date" id="brDate" data-bf="date" value="${esc(f.date)}"></div>
+    </div>
+    ${f.mode!=='single'?`<label class="official-row ${f.balance?'on':''}" style="margin-top:12px"><span><b>실력 균형 맞추기</b><span class="hint" style="display:block;margin-top:2px">이 사이트의 레이팅으로 양쪽 팀 실력 합이 비슷하게 짜요. 기록 없는 사람·손님은 보통(1500)으로 봐요.</span></span><input type="checkbox" data-bf="balance" ${f.balance?'checked':''}></label>`:''}
+    <div class="err" id="brErr"></div>
+    <div style="text-align:right;margin-top:12px"><button class="btn primary" data-act="brMake">대진표 만들기${ppl.length?` (${ppl.length}명)`:''}</button></div>
+  </div>`;
+  if(S.brDraft){
+    h += `<h2 class="sec" id="brResult">만든 대진표 <span class="hint">${esc(brTitle(S.brDraft))}</span></h2>
+      <div class="row-between" style="margin-bottom:10px"><button class="btn sm" data-act="brShuffle">🔀 다시 섞기</button>
+        <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="brCopy">카톡용 복사</button>
+        ${isAdmin()?`<button class="btn sm primary" data-act="brShare">모두에게 공유</button>`:''}<button class="btn sm ${isAdmin()?'':'primary'}" data-act="brSaveLocal">이 기기에 저장</button></span></div>
+      ${!isAdmin()?'<p class="hint" style="margin:-4px 0 10px">모두가 보게 공유하려면 운영자로 로그인하세요.</p>':''}
+      ${brRender(S.brDraft, {saved:false})}`;
+  }
+  return h;
+}
+function brMatchPreset(b, ri, ci){
+  const [a, x] = b.rounds[ri].m[ci];
+  return { type: a.length===2?'doubles':'singles', a:a.map(i=>b.people[i].id), b:x.map(i=>b.people[i].id), date:b.date, official:true };
+}
+async function brCopy(text){
+  try{ await navigator.clipboard.writeText(text); toast('대진표를 복사했어요. 카톡에 붙여 넣으세요.'); }
+  catch(e){ openModal(`<h3>대진표 복사</h3><p class="hint" style="margin-bottom:8px">아래 글을 길게 눌러 복사하세요.</p><textarea class="inp" rows="12" readonly>${esc(text)}</textarea><div class="modal-foot"><button class="btn" data-act="close">닫기</button></div>`); }
 }
 
 function matchCard(m, pending, noActions){
@@ -910,11 +1222,11 @@ function playerOptions(sel){
   const ids = Object.keys(S.players).filter(id=>inSport(id,'tennis')).sort((a,b)=>pname(a).localeCompare(pname(b),'ko'));
   return `<option value="">선수 선택</option>` + ids.map(id=>`<option value="${esc(id)}" ${id===sel?'selected':''}>${esc(pname(id))}${id===myId()?' (나)':''}</option>`).join('');
 }
-function openMatchForm(){
+function openMatchForm(pre){
   const admin = isAdmin();
   if(!S.me && !admin) return openAuth('login');
-  const fromLeague = S.tab==='rank' && S.rankType==='league';
-  const F = { type: S.rankType==='doubles' ? 'doubles' : 'singles' };
+  const fromLeague = (S.tab==='rank' && S.rankType==='league') || !!(pre && pre.official);
+  const F = { type: pre ? pre.type : S.rankType==='doubles' ? 'doubles' : 'singles' };
   openModal(`<h3>경기 결과 입력${admin?' <span class="tag c" style="vertical-align:middle">운영자</span>':''}</h3>
     ${admin?'<p class="hint" style="margin:-4px 0 12px">운영자 입력이라 누구의 경기든 올릴 수 있고, 올리면 바로 확정돼요.</p>':''}
     <div class="seg" id="mfType" style="margin-bottom:14px"><button data-t="singles">단식</button><button data-t="doubles">복식</button></div>
@@ -982,6 +1294,12 @@ function openMatchForm(){
   document.querySelectorAll('#mfType button').forEach(b=>b.onclick=()=>setType(b.dataset.t));
   $('#modal').addEventListener('input', upd); $('#modal').addEventListener('change', upd);
   setType(F.type);
+  if(pre){
+    ['a1','a2'].forEach((k,i)=>{ if(pre.a[i]) $('#'+k).value = pre.a[i]; });
+    ['b1','b2'].forEach((k,i)=>{ if(pre.b[i]) $('#'+k).value = pre.b[i]; });
+    if(pre.date) $('#mDate').value = pre.date;
+    upd();
+  }
   $('#mSubmit').onclick = async () => {
     const r = read();
     if(r.err){ $('#mErr').textContent = r.err; return; }
@@ -1037,6 +1355,17 @@ function openConfirmDialog(msg, okLabel, fn){
 }
 
 /* ===================== actions ===================== */
+// 대진표 입력값: 글자 입력은 상태만 바꾸고, 고르기·체크는 화면을 다시 그림
+document.addEventListener('input', e => {
+  const el = e.target.closest('[data-bf]'); if(!el || !S.bf) return;
+  if(el.type==='number' || el.type==='date') S.bf[el.dataset.bf] = el.value;
+});
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-bf]'); if(!el || !S.bf) return;
+  if(el.type==='number' || el.type==='date'){ S.bf[el.dataset.bf] = el.value; return; }
+  S.bf[el.dataset.bf] = el.type==='checkbox' ? el.checked : el.value;
+  el.blur(); render();
+});
 document.addEventListener('click', async e => {
   const t = e.target.closest('[data-act],[data-tab],[data-sport],[data-rtab]'); if(!t) return;
   if(t.dataset.tab){ S.tab=t.dataset.tab; render(); window.scrollTo({top:0}); return; }
@@ -1080,6 +1409,31 @@ document.addEventListener('click', async e => {
         busy(t,true); await rpc('admin_settings',{p_pw:pw,p_mode:mode,p_min:min,p_mult:mult}); busy(t,false); await load(); return toast('순위 기준을 저장했어요.');
       }
       case 'adminMatch': return openMatchForm();
+      case 'brPick': { const f=S.bf; const i=f.ids.indexOf(id); i<0?f.ids.push(id):f.ids.splice(i,1); return render(); }
+      case 'brAllPick': { const all=Object.keys(S.players).filter(x=>inSport(x,'tennis')); S.bf.ids = S.bf.ids.length===all.length ? [] : all; return render(); }
+      case 'brAddExtra': { const v=($('#brExtra').value||'').trim().slice(0,12); if(!v) return toast('이름을 입력해 주세요.'); if(brPeople(S.bf).some(p=>p.name===v)) return toast('같은 이름이 이미 있어요.'); S.bf.extra.push(v); return render(); }
+      case 'brDelExtra': S.bf.extra.splice(+t.dataset.i,1); return render();
+      case 'brMake': case 'brShuffle': {
+        if(act==='brShuffle') S.bf.seed = (S.bf.seed||1) + 1;
+        const b = brBuild(S.bf); if(b.err){ const e=$('#brErr'); if(e) e.textContent=b.err; else toast(b.err); return; }
+        S.brDraft = b; render(); const r=$('#brResult'); if(r && act==='brMake') r.scrollIntoView({behavior:'smooth'}); return;
+      }
+      case 'brCopy': { const it = id ? brAll().find(x=>x.id===id) : null; return brCopy(brText(it ? it.data : S.brDraft)); }
+      case 'brSaveLocal': {
+        const l = brLocal(); l.unshift({ id:'L'+Date.now(), title:brTitle(S.brDraft), data:S.brDraft }); store.set('tl_brackets', l.slice(0,10));
+        S.brOpen = l[0].id; S.brDraft = null; render(); window.scrollTo({top:0}); return toast('이 기기에 저장했어요.');
+      }
+      case 'brShare': {
+        busy(t,true); const newId = await rpc('admin_save_bracket',{p_pw:pw,p_title:brTitle(S.brDraft),p_data:S.brDraft});
+        S.brDraft = null; await load(); S.brOpen = newId; render(); window.scrollTo({top:0}); return toast('대진표를 공유했어요. 모두 볼 수 있어요.');
+      }
+      case 'brOpen': S.brOpen = id; render(); window.scrollTo({top:0}); return;
+      case 'brBack': S.brOpen = null; return render();
+      case 'brDel': {
+        if(id.startsWith('L')) return openConfirmDialog('이 기기에 저장한 대진표를 지울까요?','삭제', async()=>{ store.set('tl_brackets', brLocal().filter(x=>x.id!==id)); S.brOpen=null; });
+        return openConfirmDialog('모두에게 공유된 대진표를 지울까요? 경기 결과는 지워지지 않아요.','삭제', async()=>{ await rpc('admin_delete_bracket',{p_pw:pw,p_id:id}); S.brOpen=null; });
+      }
+      case 'brEnter': { const it = brAll().find(x=>x.id===S.brOpen); if(!it) return; return openMatchForm(brMatchPreset(it.data, +t.dataset.r, +t.dataset.c)); }
       case 'addGuest': {
         const n = $('#guestName').value.trim(); if(!n) return toast('이름을 입력해 주세요.');
         busy(t,true); await rpc('admin_add_guest',{p_pw:pw,p_name:n}); $('#guestName').value=''; busy(t,false); await load(); return toast(`${n} 선수를 등록했어요.`);

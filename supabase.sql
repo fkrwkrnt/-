@@ -550,6 +550,46 @@ grant execute on function
   public.admin_change_password(text,text)
 to anon, authenticated;
 
+-- ---------- 리그전 대진표 (운영자가 공유, 누구나 읽기) ----------
+create table if not exists public.brackets (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null check (char_length(title) between 1 and 60),
+  data        jsonb not null,
+  created_at  timestamptz not null default now()
+);
+alter table public.brackets enable row level security;
+revoke all on public.brackets from anon, authenticated;
+grant select on public.brackets to anon, authenticated;
+drop policy if exists "brackets are public" on public.brackets;
+create policy "brackets are public" on public.brackets for select using (true);
+
+create or replace function public.admin_save_bracket(p_pw text, p_title text, p_data jsonb) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare e jsonb; v uuid;
+begin
+  e := _admin(p_pw); if e is not null then return e; end if;
+  if jsonb_typeof(p_data) <> 'object' or jsonb_typeof(p_data->'rounds') <> 'array' or jsonb_typeof(p_data->'people') <> 'array' then
+    raise exception '대진표 형식이 올바르지 않아요.';
+  end if;
+  if octet_length(p_data::text) > 200000 then raise exception '대진표가 너무 커요.'; end if;
+  insert into brackets(title, data) values (left(coalesce(nullif(trim(p_title),''),'리그전 대진표'), 60), p_data) returning id into v;
+  -- 최근 30개만 남김
+  delete from brackets where id in (select id from brackets order by created_at desc offset 30);
+  return to_jsonb(v);
+end $$;
+
+create or replace function public.admin_delete_bracket(p_pw text, p_id uuid) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare e jsonb;
+begin
+  e := _admin(p_pw); if e is not null then return e; end if;
+  delete from brackets where id = p_id;
+  return null;
+end $$;
+
+revoke all on function public.admin_save_bracket(text,text,jsonb), public.admin_delete_bracket(text,uuid) from public;
+grant execute on function public.admin_save_bracket(text,text,jsonb), public.admin_delete_bracket(text,uuid) to anon, authenticated;
+
 -- ---------- 운영자 비밀번호 (처음 설치할 때 꼭 바꾸세요!) ----------
 -- 이미 설정이 있으면 아무것도 바뀌지 않아요.
 insert into public.settings (id, admin_hash)
