@@ -215,6 +215,10 @@ h2.sec{font-size:15px;font-weight:900;margin:22px 0 10px}
 .br-res{font-family:"Space Grotesk";font-weight:700;color:var(--ball);font-size:13px;white-space:nowrap}
 .br-res.p{color:var(--pending)}
 .br-pl{margin-top:12px}
+.br-guest{display:grid;grid-template-columns:1fr 96px auto;gap:8px}
+.br-lv{display:flex;flex-direction:column;gap:6px}
+.br-lv-row{display:grid;grid-template-columns:1fr 150px auto;gap:8px;align-items:center;font-size:14px;font-weight:700}
+.br-lv-row .inp{padding:8px 30px 8px 10px;font-size:13px}
 .br-pl summary{cursor:pointer;color:var(--muted);font-size:13px;margin-bottom:8px}
 </style>
 </head>
@@ -523,7 +527,7 @@ const BR = (() => {
       const [a0,a1,b0,b1] = g;
       let c = W.partner*(pc[a0][a1] + pc[b0][b1]);
       for(const x of [a0,a1]) for(const y of [b0,b1]){ const k=oc[x][y]; c += W.opp*k + (k>=2?W.opp2*(k-1):0); }
-      if(W.bal) c += Math.abs((rating[a0]+rating[a1])-(rating[b0]+rating[b1]))/40;
+      if(W.bal){ const d = Math.abs((rating[a0]+rating[a1])-(rating[b0]+rating[b1])); c += d/25 + (d>150 ? (d-150)/8 : 0); }
       return c;
     };
     const bestPairing = (q, pc, oc) => {
@@ -598,24 +602,28 @@ const BR_MODES = {
   fixed:  { t:'복식 고정 파트너', d:'두 명씩 팀을 짜서 팀끼리 한 번씩 모두 붙어요.' },
   single: { t:'단식 풀리그', d:'모든 선수가 서로 한 번씩 붙어요. 홀수면 한 명씩 돌아가며 쉬어요.' }
 };
-function brDefaults(){ return { mode:'mix', ids:[], extra:[], count:'', courts:2, games:4, balance:true, date:today(), seed:1 }; }
+function brDefaults(){ return { mode:'mix', ids:[], extra:[], count:'', courts:2, games:4, balance:true, date:today(), seed:1, rate:{}, guestLv:1500 }; }
+// 실력 단계 (레이팅으로 바꿔서 팀 균형에 써요)
+const BR_LEVELS = [[1200,'초보'],[1350,'초급'],[1500,'중급'],[1650,'중상급'],[1800,'고수']];
+const brLvName = r => { let best = BR_LEVELS[0]; for(const l of BR_LEVELS) if(Math.abs(l[0]-r) < Math.abs(best[0]-r)) best = l; return best[1]; };
 function brRating(id){
   if(!id) return ELO_START;
   const d = computeStats('doubles').find(r=>r.id===id), s = computeStats('singles').find(r=>r.id===id);
   return Math.round((d&&d.played?d.elo:null) ?? (s&&s.played?s.elo:null) ?? ELO_START);
 }
 function brPeople(f){
-  const ppl = f.ids.filter(id=>S.players[id]).map(id=>({id, name:pname(id)}));
-  f.extra.forEach(n=>ppl.push({id:null, name:n}));
+  const rate = f.rate || (f.rate = {});
+  const ppl = f.ids.filter(id=>S.players[id]).map(id=>{ const auto = brRating(id); return { id, name:pname(id), key:id, auto, r: rate[id] ?? auto }; });
+  f.extra.forEach(g=>{ const name = typeof g==='string' ? g : g.name; const key = 'g:'+name; ppl.push({ id:null, name, key, guest:true, r: rate[key] ?? (g.r || ELO_START) }); });
   const cnt = parseInt(f.count,10);
-  if(!ppl.length && cnt>0) for(let i=1;i<=Math.min(cnt,40);i++) ppl.push({id:null, name:`${i}번`});
+  if(!ppl.length && cnt>0) for(let i=1;i<=Math.min(cnt,40);i++){ const key='n:'+i; ppl.push({ id:null, name:`${i}번`, key, r: rate[key] ?? ELO_START }); }
   return ppl;
 }
 function brBuild(f){
   const ppl = brPeople(f), n = ppl.length, courts = Math.max(1, Math.min(8, +f.courts||1));
   if(f.mode==='single' && n<2) return { err:'단식은 2명 이상이어야 해요.' };
   if(f.mode!=='single' && n<4) return { err:'복식은 4명 이상이어야 해요.' };
-  const rating = ppl.map(p=>brRating(p.id));
+  const rating = ppl.map(p=>+p.r||ELO_START);
   let rounds, teams = null, left = [];
   if(f.mode==='single') rounds = BR.singles(n, courts);
   else if(f.mode==='fixed'){
@@ -627,7 +635,7 @@ function brBuild(f){
     rounds = BR.mixed(n, courts, games, rating, f.balance, f.seed, n<=6||courts===1 ? 400 : 200);
   }
   return { v:1, mode:f.mode, courts, games:+f.games||0, balance:!!f.balance, date:f.date||today(), seed:f.seed,
-    people:ppl, teams, left, rounds: rounds.map(r=>({ m:r.matches.map(x=>[x.a,x.b]), r:r.rest })) };
+    people:ppl.map(p=>({ id:p.id, name:p.name, r:Math.round(+p.r||ELO_START) })), teams, left, rounds: rounds.map(r=>({ m:r.matches.map(x=>[x.a,x.b]), r:r.rest })) };
 }
 function brTitle(b){ return `${fmtDate(b.date)} ${BR_MODES[b.mode].t}`; }
 const brName = (b, i) => b.people[i] ? b.people[i].name : '?';
@@ -672,8 +680,8 @@ function brRender(b, opts){
       }
       return `<div class="br-m"><span class="br-c num">${ci+1}</span><span class="br-vs"><span>${brNames(b,a)}</span><i>vs</i><span>${brNames(b,x)}</span></span>${right}</div>`;
     }).join('')}</div>`).join('') + `</div>`;
-  h += `<details class="br-pl"><summary>선수별 경기 수 · 휴식</summary><table class="ltable"><thead><tr><th>#</th><th>이름</th><th>경기</th><th>휴식</th></tr></thead><tbody>
-    ${b.people.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}${p.id?'':' <span class="hint">(손님)</span>'}</td><td>${st.played[i]}</td><td>${st.rest[i]}</td></tr>`).join('')}</tbody></table></details>`;
+  h += `<details class="br-pl"><summary>선수별 경기 수 · 휴식</summary><table class="ltable"><thead><tr><th>#</th><th>이름</th><th>실력</th><th>경기</th><th>휴식</th></tr></thead><tbody>
+    ${b.people.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}${p.id?'':' <span class="hint">(손님)</span>'}</td><td>${p.r?esc(brLvName(p.r)):'–'}</td><td>${st.played[i]}</td><td>${st.rest[i]}</td></tr>`).join('')}</tbody></table></details>`;
   if(opts.saved) h = `<div class="hint" style="margin-bottom:8px">진행 <b class="num">${done}</b> / ${st.total}경기 · 결과는 같은 날짜로 올라온 같은 팀 경기를 찾아 자동으로 표시돼요.</div>` + h;
   return h;
 }
@@ -721,8 +729,9 @@ function viewBracket(){
     <div class="br-chips">${tennisIds.map(id=>`<button class="chip ${f.ids.includes(id)?'on':''}" data-act="brPick" data-id="${esc(id)}">${esc(pname(id))}</button>`).join('') || '<span class="hint">등록된 회원이 없어요.</span>'}</div>
     <div style="display:flex;gap:6px;margin-top:8px">${tennisIds.length?`<button class="btn sm" data-act="brAllPick">${f.ids.length===tennisIds.length?'모두 해제':'모두 선택'}</button>`:''}</div>
     <label class="f" style="margin-top:12px" for="brExtra">회원 아닌 사람 추가</label>
-    <div style="display:flex;gap:8px"><input class="inp" id="brExtra" maxlength="12" placeholder="이름 (손님)"><button class="btn" data-act="brAddExtra" style="white-space:nowrap">추가</button></div>
-    ${f.extra.length?`<div class="br-chips" style="margin-top:8px">${f.extra.map((n,i)=>`<button class="chip on" data-act="brDelExtra" data-i="${i}">${esc(n)} ×</button>`).join('')}</div>`:''}
+    <div class="br-guest"><input class="inp" id="brExtra" maxlength="12" placeholder="이름 (손님)">
+      <select class="inp" id="brGuestLv" aria-label="손님 실력">${BR_LEVELS.map(([v,t])=>`<option value="${v}" ${+f.guestLv===v?'selected':''}>${t}</option>`).join('')}</select>
+      <button class="btn" data-act="brAddExtra" style="white-space:nowrap">추가</button></div>
     ${!f.ids.length && !f.extra.length ? `<label class="f" style="margin-top:12px" for="brCount">또는 인원수만 넣기</label>
       <input class="inp num" id="brCount" data-bf="count" type="number" min="2" max="40" inputmode="numeric" value="${esc(f.count)}" placeholder="예: 10 → 1번~10번으로 짜요" style="max-width:240px">`:''}
 
@@ -731,7 +740,18 @@ function viewBracket(){
       ${f.mode==='mix'?`<div><label class="f" for="brGames">1인당 경기 수</label><select class="inp" id="brGames" data-bf="games">${[2,3,4,5,6,7,8].map(v=>`<option ${+f.games===v?'selected':''}>${v}</option>`).join('')}</select></div>`:''}
       <div><label class="f" for="brDate">경기 날짜</label><input class="inp" type="date" id="brDate" data-bf="date" value="${esc(f.date)}"></div>
     </div>
-    ${f.mode!=='single'?`<label class="official-row ${f.balance?'on':''}" style="margin-top:12px"><span><b>실력 균형 맞추기</b><span class="hint" style="display:block;margin-top:2px">이 사이트의 레이팅으로 양쪽 팀 실력 합이 비슷하게 짜요. 기록 없는 사람·손님은 보통(1500)으로 봐요.</span></span><input type="checkbox" data-bf="balance" ${f.balance?'checked':''}></label>`:''}
+    ${f.mode!=='single'?`<label class="official-row ${f.balance?'on':''}" style="margin-top:12px"><span><b>실력 균형 맞추기</b><span class="hint" style="display:block;margin-top:2px">아래 실력대로 양쪽 팀 실력 합이 비슷하게 짜요. 초보는 잘 치는 사람과 한 팀이 되도록 맞춰요.</span></span><input type="checkbox" data-bf="balance" ${f.balance?'checked':''}></label>
+    ${f.balance && ppl.length?`<label class="f" style="margin-top:14px">참가자 실력 <span class="hint">(회원은 경기 기록으로 자동, 바꿀 수 있어요)</span></label>
+      <div class="br-lv">${ppl.map(p=>{
+        const opts = (p.id?[`<option value="auto" ${S.bf.rate[p.key]==null?'selected':''}>기록대로 (${p.auto})</option>`]:[])
+          .concat(BR_LEVELS.map(([v,t])=>`<option value="${v}" ${S.bf.rate[p.key]==v || (!p.id && S.bf.rate[p.key]==null && Math.round(p.r)===v)?'selected':''}>${t} (${v})</option>`))
+          .concat(S.bf.rate[p.key]!=null && !BR_LEVELS.some(l=>l[0]==S.bf.rate[p.key]) ? [`<option value="${S.bf.rate[p.key]}" selected>직접 (${S.bf.rate[p.key]})</option>`] : [])
+          .concat([`<option value="custom">직접 입력…</option>`]);
+        return `<div class="br-lv-row"><span>${esc(p.name)}${p.guest?' <span class="hint">손님</span>':''}${p.id||p.guest?'':''}</span>
+          <select class="inp" data-brlv="${esc(p.key)}">${opts.join('')}</select>
+          ${p.guest?`<button class="btn sm" data-act="brDelExtra" data-k="${esc(p.name)}" aria-label="${esc(p.name)} 빼기">×</button>`:''}</div>`;
+      }).join('')}</div>`:''}`:''}
+    ${(!f.balance || f.mode==='single') && f.extra.length?`<div class="br-chips" style="margin-top:10px">${f.extra.map(g=>{ const n = typeof g==='string'?g:g.name; return `<button class="chip on" data-act="brDelExtra" data-k="${esc(n)}">${esc(n)} ×</button>`; }).join('')}</div>`:''}
     <div class="err" id="brErr"></div>
     <div style="text-align:right;margin-top:12px"><button class="btn primary" data-act="brMake">대진표 만들기${ppl.length?` (${ppl.length}명)`:''}</button></div>
   </div>`;
@@ -1361,6 +1381,23 @@ document.addEventListener('input', e => {
   if(el.type==='number' || el.type==='date') S.bf[el.dataset.bf] = el.value;
 });
 document.addEventListener('change', e => {
+  const lv = e.target.closest('[data-brlv]');
+  if(lv && S.bf){
+    const key = lv.dataset.brlv, v = lv.value;
+    const done = () => { lv.blur(); render(); };
+    if(v==='auto'){ delete S.bf.rate[key]; return done(); }
+    if(v==='custom'){
+      lv.blur(); render();
+      openModal(`<h3>레이팅 직접 입력</h3><p class="hint" style="margin-bottom:8px">보통 1500이에요. 초보 1200 · 초급 1350 · 중급 1500 · 중상급 1650 · 고수 1800</p>
+        <input class="inp num" id="lvV" type="number" inputmode="numeric" min="800" max="2500" value="${S.bf.rate[key] ?? ''}" placeholder="800~2500">
+        <div class="err" id="lvErr"></div><div class="modal-foot"><button class="btn" data-act="close">취소</button><button class="btn primary" id="lvOk">저장</button></div>`);
+      setTimeout(()=>$('#lvV')?.focus(), 50);
+      const ok = () => { const n = parseInt($('#lvV').value,10); if(!(n>=800 && n<=2500)){ $('#lvErr').textContent='800~2500 사이 숫자로 넣어 주세요.'; return; } S.bf.rate[key]=n; closeModal(); render(); };
+      $('#lvOk').onclick = ok; $('#lvV').addEventListener('keydown', ev=>{ if(ev.key==='Enter') ok(); });
+      return;
+    }
+    S.bf.rate[key] = +v; return done();
+  }
   const el = e.target.closest('[data-bf]'); if(!el || !S.bf) return;
   if(el.type==='number' || el.type==='date'){ S.bf[el.dataset.bf] = el.value; return; }
   S.bf[el.dataset.bf] = el.type==='checkbox' ? el.checked : el.value;
@@ -1411,8 +1448,9 @@ document.addEventListener('click', async e => {
       case 'adminMatch': return openMatchForm();
       case 'brPick': { const f=S.bf; const i=f.ids.indexOf(id); i<0?f.ids.push(id):f.ids.splice(i,1); return render(); }
       case 'brAllPick': { const all=Object.keys(S.players).filter(x=>inSport(x,'tennis')); S.bf.ids = S.bf.ids.length===all.length ? [] : all; return render(); }
-      case 'brAddExtra': { const v=($('#brExtra').value||'').trim().slice(0,12); if(!v) return toast('이름을 입력해 주세요.'); if(brPeople(S.bf).some(p=>p.name===v)) return toast('같은 이름이 이미 있어요.'); S.bf.extra.push(v); return render(); }
-      case 'brDelExtra': S.bf.extra.splice(+t.dataset.i,1); return render();
+      case 'brAddExtra': { const v=($('#brExtra').value||'').trim().slice(0,12); if(!v) return toast('이름을 입력해 주세요.'); if(brPeople(S.bf).some(p=>p.name===v)) return toast('같은 이름이 이미 있어요.');
+        const lv = +$('#brGuestLv').value || ELO_START; S.bf.guestLv = lv; S.bf.extra.push({ name:v, r:lv }); delete S.bf.rate['g:'+v]; render(); toast(`${v} (${brLvName(lv)}) 추가했어요.`); const e=$('#brExtra'); if(e) e.focus(); return; }
+      case 'brDelExtra': { const k=t.dataset.k; S.bf.extra = S.bf.extra.filter(g=>(typeof g==='string'?g:g.name)!==k); delete S.bf.rate['g:'+k]; return render(); }
       case 'brMake': case 'brShuffle': {
         if(act==='brShuffle') S.bf.seed = (S.bf.seed||1) + 1;
         const b = brBuild(S.bf); if(b.err){ const e=$('#brErr'); if(e) e.textContent=b.err; else toast(b.err); return; }
