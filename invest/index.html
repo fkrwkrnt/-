@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>머니 전략실 · 투자 시뮬레이션 · 대출 계산 · 갈아타기</title>
+<meta name="description" content="주식 투자 전략 시뮬레이션, 대출 계산기, 아파트 대출 갈아타기, 매수 vs 전세 비교를 한 곳에서.">
+<meta name="theme-color" content="#f5f1e8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231b2433'/><path d='M14 44 L26 32 L34 38 L50 20' stroke='%23f2c14e' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f1e8; --paper:#fffdf8; --ink:#1b2433; --sub:#5d6674; --faint:#8b93a0; --line:#e4dccb; --line2:#efe9dc;
+  --teal:#0f766e; --teal-bg:#e3f1ee; --red:#c2412d; --red-bg:#f9e6e1; --gold:#b7791f; --gold-bg:#fbf0d9; --navy:#1b2433;
+  --serif:"Noto Serif KR","Apple SD Gothic Neo",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:15px;line-height:1.55;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header.top{padding:22px 0 14px;border-bottom:3px double var(--ink)}
+.masthead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.masthead h1{font-family:var(--serif);font-weight:800;font-size:28px;letter-spacing:-.02em;line-height:1.1}
+.masthead .ed{font-size:11px;color:var(--sub);text-align:right;letter-spacing:.06em}
+.tagline{font-size:13px;color:var(--sub);margin-top:6px}
+nav.tabs{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);margin:0 -16px;padding:0 16px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:none;padding:12px 10px 10px;font-size:14px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent;white-space:nowrap}
+nav.tabs button.on{color:var(--ink);border-bottom-color:var(--gold)}
+main{padding-top:18px}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--gold);text-transform:uppercase}
+h2.title{font-family:var(--serif);font-size:22px;font-weight:800;letter-spacing:-.02em;margin:4px 0 6px}
+.lead{color:var(--sub);font-size:14px;margin-bottom:16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card+.card{margin-top:12px}
+.sec{font-size:13px;font-weight:800;color:var(--sub);margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+.sec::after{content:"";flex:1;height:1px;background:var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 12px}
+.fld label{display:block;font-size:12px;font-weight:700;color:var(--sub);margin-bottom:4px}
+.fld .box{display:flex;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:0 10px;transition:border-color .15s}
+.fld .box:focus-within{border-color:var(--ink)}
+.fld input,.fld select{width:100%;border:0;outline:0;background:none;padding:10px 0;font-size:16px;font-variant-numeric:tabular-nums;min-width:0}
+.fld select{appearance:none;cursor:pointer}
+.fld .u{font-size:13px;color:var(--faint);margin-left:6px;white-space:nowrap}
+.fld .h{font-size:11.5px;color:var(--faint);margin-top:3px;min-height:1em}
+.fld .h b{color:var(--teal);font-weight:700}
+.chk{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font-size:14px;font-weight:700}
+.chk input{width:20px;height:20px;accent-color:var(--teal);flex:none}
+.chk small{display:block;font-weight:400;color:var(--faint);font-size:12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:700;color:var(--sub)}
+.seg button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat .k{font-size:12px;color:var(--sub);font-weight:700}
+.stat .v{font-family:var(--serif);font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.25;margin-top:2px;font-variant-numeric:tabular-nums;word-break:keep-all}
+.stat .s{font-size:12px;color:var(--faint);margin-top:2px}
+.stat.hl{background:var(--ink);border-color:var(--ink);color:#fff}
+.stat.hl .k,.stat.hl .s{color:#c9cfd8}
+.up{color:var(--teal)}.down{color:var(--red)}
+.verdict{border-radius:14px;padding:14px 16px;margin-bottom:12px;font-size:15px;line-height:1.5}
+.verdict>b:first-child{font-family:var(--serif);font-size:19px;display:block;margin-bottom:2px}
+.verdict.good{background:var(--teal-bg);color:#0b4f4a;border:1px solid #b8ddd6}
+.verdict.bad{background:var(--red-bg);color:#7c2a1d;border:1px solid #efc3b8}
+.verdict.mid{background:var(--gold-bg);color:#6b4a12;border:1px solid #edd6a4}
+.note{font-size:12.5px;color:var(--sub);background:var(--line2);border-radius:10px;padding:10px 12px;margin-top:12px}
+.note b{color:var(--ink)}
+.chart{width:100%;height:auto;display:block;margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--sub);margin-top:4px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+table.t{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.t th{font-size:11.5px;color:var(--sub);font-weight:700;text-align:right;padding:6px 6px;border-bottom:1px solid var(--ink)}
+table.t td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--line2)}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t tr.hl td{background:var(--gold-bg);font-weight:700}
+details.more{margin-top:12px}
+details.more summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--sub);padding:6px 0}
+.bar{height:10px;border-radius:6px;background:var(--line2);overflow:hidden;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.bar .lim{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.home-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.tool{display:block;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;transition:transform .15s,border-color .15s;width:100%}
+.tool:hover{border-color:var(--ink);transform:translateY(-2px)}
+.tool .n{font-size:11px;font-weight:800;color:var(--gold);letter-spacing:.1em}
+.tool b{display:block;font-family:var(--serif);font-size:18px;margin:2px 0 4px}
+.tool span{font-size:13px;color:var(--sub)}
+ol.steps{counter-reset:s;list-style:none}
+ol.steps li{counter-increment:s;position:relative;padding:10px 0 10px 40px;border-bottom:1px solid var(--line2);font-size:14px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+ol.steps li b{display:block}
+ol.steps li span{color:var(--sub);font-size:13px}
+.rangebar{position:relative;height:30px;margin:4px 0 2px}
+.rangebar .track{position:absolute;left:0;right:0;top:14px;height:2px;background:var(--line)}
+.rangebar .rng{position:absolute;top:9px;height:12px;border-radius:6px}
+.rangebar .med{position:absolute;top:5px;width:4px;height:20px;border-radius:2px;background:var(--ink)}
+footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--faint)}
+.mini{font-size:12px;color:var(--faint)}
+.tin{width:64px;border:1px solid var(--line);border-radius:6px;padding:4px 6px;text-align:right;background:#fff;font-variant-numeric:tabular-nums}
+@media(min-width:640px){.masthead h1{font-size:34px}.stat .v{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="masthead"><h1>머니 전략실</h1><div class="ed">MONEY STRATEGY<br>투자 · 대출 · 부동산</div></div>
+    <p class="tagline">숫자를 넣으면 바로 계산돼요. 입력값은 이 기기에만 저장돼요.</p>
+  </header>
+  <nav class="tabs" id="tabs"></nav>
+  <main id="main"></main>
+  <footer>이 사이트의 계산은 입력한 가정으로 만든 <b>모의 계산</b>이에요. 실제 금리·세금·대출 한도는 금융회사와 상황에 따라 달라요. 투자 권유가 아니며, 결정 전 금융회사·세무 전문가에게 꼭 확인하세요.
+    <div style="margin-top:8px"><a href="/" style="color:inherit">🎾 테니스</a> · <a href="/fit/" style="color:inherit">💪 운동·식단</a> · <a href="/hangul/" style="color:inherit">🧸 놀이터</a></div></footer>
+</div>
+<script>
+/* ===================== 계산 엔진 (화면과 분리) ===================== */
+const F = (() => {
+  // ---- 대출 상환 스케줄 ----
+  // P: 원금(원), rate: 연이율(%), n: 총 개월, type: eq(원리금균등) | prin(원금균등) | bullet(만기일시)
+  // grace: 거치 개월(이자만), change: {at: 개월, delta: %p} 변동금리 시나리오, extra: 매달 추가 상환(원)
+  function schedule({P, rate, n, type='eq', grace=0, change=null, extra=0}){
+    n = Math.max(1, Math.round(n)); grace = Math.max(0, Math.min(n-1, Math.round(grace||0)));
+    const rows = []; let bal = P, r = rate/100/12, pay = 0;
+    const amortN = n - grace;
+    const calcPay = (b, k) => r===0 ? b/k : b*r/(1-Math.pow(1+r,-k));
+    if(type==='eq') pay = calcPay(P, amortN);
+    const prinFixed = P/amortN;
+    for(let m=1; m<=n && bal>0.5; m++){
+      if(change && change.at>0 && m===change.at+1){
+        r = Math.max(0, rate+change.delta)/100/12;
+        if(type==='eq' && m>grace) pay = calcPay(bal, n-m+1);
+      }
+      if(type==='eq' && m===grace+1 && grace>0) pay = calcPay(bal, n-m+1);
+      const int = bal*r; let prin = 0;
+      if(m<=grace) prin = 0;
+      else if(type==='eq') prin = pay - int;
+      else if(type==='prin') prin = prinFixed;
+      else prin = (m===n ? bal : 0);
+      prin = Math.min(bal, prin + (m>grace ? extra : 0));
+      bal -= prin;
+      rows.push({ m, pay:int+prin, int, prin, bal:Math.max(0,bal) });
+    }
+    return rows;
+  }
+  const sum = (rows, k) => rows.reduce((s,x)=>s+x[k],0);
+
+  // ---- 인지세 (대출 약정서, 고객 부담 절반) ----
+  function stampTax(amount){
+    const t = amount<=5e7 ? 0 : amount<=1e8 ? 70000 : amount<=1e9 ? 150000 : 350000;
+    return t/2;
+  }
+  // ---- 중도상환수수료 (보통 3년 동안 남은 기간만큼 줄어듦) ----
+  function prepayFee(bal, feeRate, elapsedM, freeM){
+    if(!freeM || elapsedM>=freeM) return 0;
+    return bal * feeRate/100 * (freeM-elapsedM)/freeM;
+  }
+  // ---- DSR: 첫 1년 원리금 / 연소득 ----
+  function firstYearPay(rows){ return rows.slice(0,12).reduce((s,x)=>s+x.pay,0) * (12/Math.min(12,rows.length)); }
+  function dsrAnnual(P, rate, n, type){
+    if(type==='bullet') return P/(n/12) + P*rate/100;   // 만기일시: 원금을 기간으로 나눠 반영
+    return firstYearPay(schedule({P, rate, n, type}));
+  }
+  function maxLoanByDsr(income, otherAnnual, limitPct, rate, n, type){
+    let lo=0, hi=5e10;
+    for(let i=0;i<80;i++){ const mid=(lo+hi)/2; ((dsrAnnual(mid,rate,n,type)+otherAnnual)/income*100 <= limitPct) ? lo=mid : hi=mid; }
+    return lo;
+  }
+
+  // ---- 갈아타기 비교 ----
+  function refinance(o){
+    const oldRows = schedule({P:o.bal, rate:o.rate, n:o.remain, type:o.type, change:o.oldChange});
+    const newP = o.bal + (o.rollCosts ? 0 : 0);
+    const fee = prepayFee(o.bal, o.feeRate, o.elapsed, o.freeM);
+    const stamp = stampTax(newP);
+    const costs = fee + stamp + (o.other||0);
+    const newRows = schedule({P:newP, rate:o.newRate, n:o.newN, type:o.newType, change:o.newChange});
+    const oldInt = sum(oldRows,'int'), newInt = sum(newRows,'int');
+    const months = Math.max(oldRows.length, newRows.length);
+    let cum = -costs, breakeven = null; const curve = [[0,cum]];
+    for(let i=0;i<months;i++){
+      cum += (oldRows[i]?oldRows[i].int:0) - (newRows[i]?newRows[i].int:0);
+      curve.push([i+1, cum]);
+      if(breakeven===null && cum>=0) breakeven = i+1;
+    }
+    return { oldRows, newRows, fee, stamp, costs, oldInt, newInt, net: oldInt-newInt-costs, breakeven, curve,
+      oldPay: oldRows[0]?.pay||0, newPay: newRows[0]?.pay||0 };
+  }
+  function refiBreakevenRate(o){
+    let lo=0, hi=o.rate+5;
+    if(refinance({...o, newRate:lo}).net < 0) return null;
+    for(let i=0;i<60;i++){ const mid=(lo+hi)/2; refinance({...o, newRate:mid}).net >= 0 ? lo=mid : hi=mid; }
+    return lo;
+  }
+
+  // ---- 난수 (같은 입력이면 같은 결과) ----
+  function rng(seed){ let s=(seed>>>0)||1; return ()=>{ s^=s<<13; s>>>=0; s^=s>>17; s^=s<<5; s>>>=0; return s/4294967296; }; }
+  function gauss(r){ let u=0,v=0; while(u===0) u=r(); while(v===0) v=r(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+
+  // ---- 자산 배분 → 포트폴리오 기대수익·변동성 ----
+  // assets: [{w(%), ret(연 기대수익 %), vol(%)}], corr: (i,j)=>상관계수
+  function portfolio(assets, corr){
+    const a = assets.filter(x=>x.w>0); const W = a.reduce((s,x)=>s+x.w,0) || 1;
+    let mean = 0, varr = 0;
+    a.forEach((x,i)=>{ mean += x.w/W * x.ret/100; a.forEach((y,j)=>{ varr += (x.w/W)*(y.w/W)*(x.vol/100)*(y.vol/100)*(i===j?1:corr(x.key,y.key)); }); });
+    return { ret: mean, vol: Math.sqrt(varr) };
+  }
+
+  // ---- 몬테카를로: 거치 + 적립 ----
+  // 월 로그수익률 ~ N(mu, s), 연 산술평균 수익이 ret, 변동성 vol 이 되도록 맞춤
+  function monthlyParams(ret, vol){
+    const sl = Math.sqrt(Math.log(1 + (vol*vol)/((1+ret)*(1+ret))));   // 연 로그 변동성
+    const ml = Math.log(1+ret) - sl*sl/2;                                 // 연 로그 평균
+    return { mu: ml/12, s: sl/Math.sqrt(12) };
+  }
+  function simulate({ret, vol, years, initial, monthly, growth=0, sims=2000, seed=7, inflation=0}){
+    const N = Math.round(years*12), {mu, s} = monthlyParams(ret, vol), r = rng(seed);
+    const yearly = Array.from({length:years+1}, ()=>[]);   // 해마다 값 모음
+    const finals = [], mdds = [];
+    let principal = initial; for(let m=1;m<=N;m++) principal += monthly*Math.pow(1+growth, Math.floor((m-1)/12));
+    for(let k=0;k<sims;k++){
+      let v = initial, idx = 1, peak = 1, mdd = 0; yearly[0].push(v);
+      for(let m=1;m<=N;m++){
+        const g = Math.exp(mu + s*gauss(r));
+        v = v*g + monthly*Math.pow(1+growth, Math.floor((m-1)/12));
+        idx *= g; if(idx>peak) peak=idx; const dd = idx/peak-1; if(dd<mdd) mdd=dd;
+        if(m%12===0) yearly[m/12].push(v/Math.pow(1+inflation, m/12));
+      }
+      finals.push(v/Math.pow(1+inflation, years)); mdds.push(mdd);
+    }
+    const q = (arr,p)=>{ const a=arr.slice().sort((x,y)=>x-y); return a[Math.min(a.length-1, Math.max(0, Math.floor(p*(a.length-1))))]; };
+    return {
+      principal, finals,
+      bands: yearly.map((arr,y)=>({ y, p10:q(arr,.1), p50:q(arr,.5), p90:q(arr,.9) })),
+      p10:q(finals,.1), p50:q(finals,.5), p90:q(finals,.9),
+      mddMed:q(mdds,.5), mddBad:q(mdds,.1),
+      prob: goal => finals.filter(x=>x>=goal).length/finals.length,
+      lossProb: finals.filter(x=>x<principal/Math.pow(1+inflation,years)).length/finals.length
+    };
+  }
+  // 목표 금액에 필요한 월 적립액 (중간값 기준이 아니라 '확정 수익률' 기준 + 확률 확인용)
+  function needMonthly(goal, initial, years, rate){
+    const n = years*12, r = Math.pow(1+rate,1/12)-1;
+    const fvInit = initial*Math.pow(1+r,n), f = r===0 ? n : (Math.pow(1+r,n)-1)/r;
+    return Math.max(0, (goal-fvInit)/f);
+  }
+
+  // ---- 남는 돈: 대출 상환 vs 투자 ----
+  function prepayVsInvest({bal, rate, remain, extra, years, ret, vol, tax, sims=1500, seed=11}){
+    const N = Math.min(Math.round(years*12), 600), {mu, s} = monthlyParams(ret, vol), r = rng(seed);
+    const rm = rate/100/12, pay = rm===0 ? bal/remain : bal*rm/(1-Math.pow(1+rm,-remain));
+    const A = [], B = []; let payoffA = null;
+    for(let k=0;k<sims;k++){
+      let balA = bal, invA = 0, costA = 0, balB = bal, invB = 0, costB = 0;
+      for(let m=1;m<=N;m++){
+        const g = Math.exp(mu + s*gauss(r));
+        invA *= g; invB *= g;
+        // A: 추가 상환
+        if(balA>0){ const int = balA*rm; let pr = Math.min(balA, pay-int+extra); balA -= pr; if(balA<=0.5){ balA=0; if(k===0&&payoffA===null) payoffA=m; } }
+        else { invA += pay + extra; costA += pay + extra; }
+        // B: 정해진 만큼만 갚고 남는 돈 투자
+        if(balB>0){ const int = balB*rm; const pr = Math.min(balB, pay-int); balB -= pr; if(balB<=0.5) balB=0; invB += extra; costB += extra; }
+        else { invB += pay + extra; costB += pay + extra; }
+      }
+      const net = (inv, cost) => inv - Math.max(0, inv-cost)*tax;
+      A.push(net(invA,costA) - balA); B.push(net(invB,costB) - balB);
+    }
+    const q = (arr,p)=>{ const a=arr.slice().sort((x,y)=>x-y); return a[Math.floor(p*(a.length-1))]; };
+    let win = 0; const D = []; for(let i=0;i<sims;i++){ if(B[i]>A[i]) win++; D.push(B[i]-A[i]); }
+    // 결정론 비교: 상환으로 줄어든 이자
+    const base = schedule({P:bal, rate, n:remain, type:'eq'}), fast = schedule({P:bal, rate, n:remain, type:'eq', extra});
+    return { A:{p10:q(A,.1),p50:q(A,.5),p90:q(A,.9)}, B:{p10:q(B,.1),p50:q(B,.5),p90:q(B,.9)}, winB: win/sims, D:{p10:q(D,.1),p50:q(D,.5),p90:q(D,.9)},
+      intSaved: sum(base,'int')-sum(fast,'int'), monthsSaved: base.length-fast.length, pay };
+  }
+
+  // ---- 집 사기 vs 전세 (확정 가정, 월 단위) ----
+  function acqTaxRate(price){   // 1주택 유상취득 기준 취득세 + 지방교육세(10%). 농어촌특별세·다주택 중과는 빠져 있음
+    const e = price/1e8; let t;
+    if(e<=6) t = 1; else if(e<=9) t = e*2/3 - 3; else t = 3;
+    return (t + t*0.1)/100;
+  }
+  function buyVsJeonse(o){
+    const N = Math.round(o.years*12), ri = Math.pow(1+o.inv/100,1/12)-1;
+    const acq = o.price*(o.acqRate) + o.price*o.brokerBuy/100;
+    // 매수
+    let loanB = Math.max(0, o.price + acq - o.cash), invB = Math.max(0, o.cash - o.price - acq);
+    const mrows = loanB>0 ? schedule({P:loanB, rate:o.mRate, n:o.mYears*12, type:'eq'}) : [];
+    // 전세
+    let dep = o.jeonse, loanJ = Math.max(0, o.jeonse - o.cash), invJ = Math.max(0, o.cash - o.jeonse);
+    const series = [];
+    let house = o.price;
+    for(let m=1;m<=N;m++){
+      house *= Math.pow(1+o.grow/100, 1/12);
+      const outB = (mrows[m-1]?.pay||0) + house*o.hold/100/12;
+      if(m>1 && (m-1)%24===0){ const up = dep*(Math.pow(1+o.jGrow/100,2)-1); dep += up; loanJ += up; }
+      const outJ = loanJ*o.jRate/100/12;
+      invB *= 1+ri; invJ *= 1+ri;
+      if(outB<outJ) invB += outJ-outB; else invJ += outB-outJ;
+      if(m%12===0||m===N){
+        const balB = mrows[m-1] ? mrows[m-1].bal : 0;
+        series.push({ m, buy: house*(1-o.brokerSell/100) - balB + invB, jeonse: dep - loanJ + invJ });
+      }
+    }
+    const last = series[series.length-1];
+    return { acq, loanB: Math.max(0, o.price + acq - o.cash), loanJ: Math.max(0, o.jeonse - o.cash), firstPayB: mrows[0]?.pay||0,
+      series, buy:last.buy, jeonse:last.jeonse, diff:last.buy-last.jeonse };
+  }
+  function buyBreakevenGrowth(o){
+    let lo=-10, hi=20;
+    const f = g => buyVsJeonse({...o, grow:g}).diff;
+    if(f(lo)>0) return lo; if(f(hi)<0) return null;
+    for(let i=0;i<60;i++){ const mid=(lo+hi)/2; f(mid)>=0 ? hi=mid : lo=mid; }
+    return hi;
+  }
+  return { schedule, sum, stampTax, prepayFee, dsrAnnual, maxLoanByDsr, refinance, refiBreakevenRate,
+    portfolio, monthlyParams, simulate, needMonthly, prepayVsInvest, acqTaxRate, buyVsJeonse, buyBreakevenGrowth };
+})();
+/* ===================== 화면 ===================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MAN = 1e4;
+// 금액 표시: 3억 2,500만원 / 143.2만원 / 9,800원
+function won(x, opt={}){
+  if(!isFinite(x)) return '–';
+  const neg = x<0; let v = Math.abs(x); let s;
+  if(v>=1e8){ const eok = Math.floor(v/1e8), man = Math.round((v-eok*1e8)/1e4); s = man>=10000 ? `${eok+1}억` : `${eok}억${man?' '+man.toLocaleString()+'만':''}`; s+='원'; }
+  else if(v>=1e4){ const m = v/1e4; s = (m<1000 && !opt.round ? (Math.round(m*10)/10).toLocaleString() : Math.round(m).toLocaleString()) + '만원'; }
+  else s = Math.round(v).toLocaleString()+'원';
+  return (neg?'−':'') + s;
+}
+const pct = (x, d=1) => isFinite(x) ? (Math.round(x*Math.pow(10,d))/Math.pow(10,d)).toFixed(d)+'%' : '–';
+const signWon = x => (x>0?'+':'') + won(x);
+
+/* ---------- 전략 프리셋 (가정, 바꿀 수 있음) ---------- */
+const ASSETS = [
+  { key:'kr',   name:'국내 주식', ret:7,   vol:20 },
+  { key:'us',   name:'해외 주식', ret:8,   vol:17 },
+  { key:'bond', name:'채권',      ret:3.5, vol:5 },
+  { key:'cash', name:'예금·현금', ret:3,   vol:0.5 }
+];
+const CORR = { 'kr|us':0.6, 'kr|bond':0.1, 'us|bond':0.1 };
+const corr = (a,b) => a===b ? 1 : (CORR[a+'|'+b] ?? CORR[b+'|'+a] ?? 0);
+const PRESETS = {
+  aggr: { name:'공격형', w:{kr:20, us:70, bond:10, cash:0},  d:'주식 90% · 오래 묻어 둘 돈' },
+  bal:  { name:'균형형', w:{kr:20, us:40, bond:30, cash:10}, d:'주식 60% · 흔들림과 수익의 균형' },
+  safe: { name:'안정형', w:{kr:10, us:20, bond:40, cash:30}, d:'주식 30% · 몇 년 안에 쓸 돈' }
+};
+
+/* ---------- 입력 정의 ---------- */
+// t: man(만원) pct yr mo num sel chk
+const TABS = {
+  home:   { label:'홈' },
+  loan:   { label:'대출 계산', fields:[
+    {k:'amt', l:'대출 금액', t:'man', d:30000},
+    {k:'rate', l:'연 금리', t:'pct', d:4.0, step:0.05},
+    {k:'yrs', l:'대출 기간', t:'yr', d:30},
+    {k:'type', l:'상환 방식', t:'sel', d:'eq', o:[['eq','원리금균등'],['prin','원금균등'],['bullet','만기일시']]},
+    {k:'grace', l:'거치 기간', t:'yr', d:0, h:'이자만 내는 기간', show:v=>v.type!=='bullet'},
+    {k:'var', l:'변동금리 시나리오', t:'chk', d:false, sub:'몇 년 뒤 금리가 바뀌면?'},
+    {k:'varAt', l:'금리 바뀌는 시점', t:'yr', d:3, show:v=>v.var},
+    {k:'varD', l:'금리 변화', t:'pct', d:1.0, step:0.25, u:'%p', show:v=>v.var, h:'오르면 +, 내리면 −'},
+    {k:'_dsr', l:'DSR · LTV 확인 (선택)', t:'head'},
+    {k:'income', l:'연소득 (세전)', t:'man', d:7000, h:'0이면 DSR 계산 안 함'},
+    {k:'other', l:'다른 대출 1년 원리금', t:'man', d:0, h:'신용대출·차 할부 등 1년에 갚는 돈'},
+    {k:'stress', l:'스트레스 가산금리', t:'pct', d:0, step:0.1, u:'%p', h:'은행 심사 때 더해 보는 금리 (해당 시)'},
+    {k:'dsrLim', l:'DSR 한도', t:'pct', d:40, step:1, h:'은행권은 보통 40%'},
+    {k:'house', l:'집값 (LTV용)', t:'man', d:0, h:'0이면 LTV 계산 안 함'}
+  ]},
+  refi:   { label:'갈아타기', fields:[
+    {k:'_now', l:'지금 대출', t:'head'},
+    {k:'bal', l:'남은 대출 원금', t:'man', d:30000},
+    {k:'rate', l:'지금 금리', t:'pct', d:4.8, step:0.05},
+    {k:'remain', l:'남은 기간', t:'yr', d:27},
+    {k:'type', l:'상환 방식', t:'sel', d:'eq', o:[['eq','원리금균등'],['prin','원금균등'],['bullet','만기일시']]},
+    {k:'elapsed', l:'대출 받은 지', t:'mo', d:24, h:'중도상환수수료 계산용'},
+    {k:'feeRate', l:'중도상환수수료율', t:'pct', d:0.6, step:0.05, h:'약정서 확인 · 주담대는 보통 0.5~1.2%'},
+    {k:'freeY', l:'수수료 면제까지', t:'yr', d:3, h:'보통 3년 (지난 만큼 줄어듦)'},
+    {k:'_new', l:'새 대출', t:'head'},
+    {k:'newRate', l:'새 금리', t:'pct', d:4.0, step:0.05},
+    {k:'newY', l:'새 대출 기간', t:'yr', d:27, h:'늘리면 월 납입↓ 총이자↑'},
+    {k:'newType', l:'상환 방식', t:'sel', d:'eq', o:[['eq','원리금균등'],['prin','원금균등'],['bullet','만기일시']]},
+    {k:'other', l:'기타 비용', t:'man', d:0, h:'감정평가·법무 비용 등 (근저당 설정비는 보통 은행 부담)'},
+    {k:'newVar', l:'새 대출이 변동금리', t:'chk', d:false, sub:'몇 년 뒤 금리가 바뀌는 경우도 비교'},
+    {k:'varAt', l:'금리 바뀌는 시점', t:'yr', d:5, show:v=>v.newVar},
+    {k:'varD', l:'금리 변화', t:'pct', d:0.5, step:0.25, u:'%p', show:v=>v.newVar}
+  ]},
+  invest: { label:'투자 시뮬', fields:[
+    {k:'preset', l:'투자 전략', t:'preset', d:'bal'},
+    {k:'initial', l:'처음 넣는 돈', t:'man', d:1000},
+    {k:'monthly', l:'매달 적립', t:'man', d:50},
+    {k:'growth', l:'적립금 해마다 늘리기', t:'pct', d:0, step:1, h:'연봉 오르는 만큼 늘리면 효과 커요'},
+    {k:'years', l:'투자 기간', t:'yr', d:15},
+    {k:'goal', l:'목표 금액', t:'man', d:20000},
+    {k:'tax', l:'수익에 대한 세금', t:'pct', d:15.4, step:0.1, h:'일반 계좌 단순 계산 · ISA·연금계좌는 더 낮아요'},
+    {k:'real', l:'물가 반영해서 보기', t:'chk', d:false, sub:'미래 돈을 오늘 가치로 (물가 연 2.5%)'}
+  ]},
+  prepay: { label:'상환 vs 투자', fields:[
+    {k:'bal', l:'남은 대출 원금', t:'man', d:25000},
+    {k:'rate', l:'대출 금리', t:'pct', d:4.2, step:0.05},
+    {k:'remain', l:'남은 기간', t:'yr', d:25},
+    {k:'extra', l:'매달 여유 자금', t:'man', d:50},
+    {k:'years', l:'비교 기간', t:'yr', d:10},
+    {k:'preset', l:'투자한다면', t:'preset', d:'bal'},
+    {k:'tax', l:'투자 수익 세금', t:'pct', d:15.4, step:0.1}
+  ]},
+  house:  { label:'매수 vs 전세', fields:[
+    {k:'price', l:'아파트 매매가', t:'man', d:80000},
+    {k:'jeonse', l:'같은 집 전세가', t:'man', d:45000},
+    {k:'cash', l:'내 현금', t:'man', d:30000},
+    {k:'years', l:'비교 기간', t:'yr', d:10},
+    {k:'_a', l:'가정', t:'head'},
+    {k:'grow', l:'집값 상승률 (연)', t:'pct', d:2.0, step:0.5},
+    {k:'jGrow', l:'전세가 상승률 (연)', t:'pct', d:2.0, step:0.5, h:'2년마다 올려 주고, 오른 만큼 전세대출'},
+    {k:'mRate', l:'주담대 금리', t:'pct', d:4.0, step:0.05},
+    {k:'mYears', l:'주담대 기간', t:'yr', d:30},
+    {k:'jRate', l:'전세대출 금리', t:'pct', d:4.0, step:0.05},
+    {k:'inv', l:'남는 돈 투자 수익률', t:'pct', d:4.0, step:0.5, h:'덜 드는 쪽이 차액을 이 수익률로 굴려요'},
+    {k:'hold', l:'보유세 등 (연, 집값 대비)', t:'pct', d:0.15, step:0.05, h:'재산세·종부세·수선비 대략'},
+    {k:'acqAuto', l:'취득세 자동 (1주택 기준)', t:'chk', d:true, sub:'6억 이하 1% · 6~9억 1~3% · 9억 초과 3% + 지방교육세'},
+    {k:'acqPct', l:'취득세 직접 입력', t:'pct', d:3.3, step:0.1, show:v=>!v.acqAuto, h:'다주택·조정지역 등은 직접 넣어 주세요'},
+    {k:'bBuy', l:'중개보수 (살 때)', t:'pct', d:0.4, step:0.1},
+    {k:'bSell', l:'중개보수 (팔 때)', t:'pct', d:0.4, step:0.1}
+  ]}
+};
+const ORDER = ['home','loan','refi','invest','prepay','house'];
+
+/* ---------- 상태 ---------- */
+const KEY = 'money_v1';
+const S = (() => { let s; try{ s = JSON.parse(localStorage.getItem(KEY)); }catch(e){} s = s || {}; s.v = s.v || {}; s.assets = s.assets || {}; return s; })();
+S.tab = ORDER.includes(location.hash.slice(1)) ? location.hash.slice(1) : (S.tab || 'home');
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify({tab:S.tab, v:S.v, assets:S.assets})); }catch(e){} };
+function vals(tab){
+  const v = S.v[tab] || (S.v[tab] = {});
+  for(const f of TABS[tab].fields||[]) if(f.t!=='head' && v[f.k]===undefined) v[f.k] = f.d;
+  return v;
+}
+function assetAssump(){ return ASSETS.map(a=>({ ...a, ...(S.assets[a.key]||{}) })); }
+function presetWeights(v){ return v.preset==='custom' ? (v.w || {...PRESETS.bal.w}) : PRESETS[v.preset].w; }
+function portOf(v){ const as = assetAssump(), w = presetWeights(v); return F.portfolio(as.map(a=>({...a, w:+w[a.key]||0})), corr); }
+
+/* ---------- 입력 화면 ---------- */
+const UNIT = { man:'만원', pct:'%', yr:'년', mo:'개월', num:'' };
+function fieldHTML(tab, f, v){
+  if(f.show && !f.show(v)) return '';
+  if(f.t==='head') return `<div class="sec" style="grid-column:1/-1;margin:6px 0 0">${esc(f.l)}</div>`;
+  if(f.t==='chk') return `<label class="chk" style="grid-column:1/-1"><input type="checkbox" data-k="${f.k}" ${v[f.k]?'checked':''}><span>${esc(f.l)}${f.sub?`<small>${esc(f.sub)}</small>`:''}</span></label>`;
+  if(f.t==='preset') return `<div style="grid-column:1/-1"><div class="fld"><label>${esc(f.l)}</label></div><div class="seg">${Object.entries(PRESETS).map(([k,p])=>`<button data-preset="${k}" class="${v.preset===k?'on':''}">${p.name}</button>`).join('')}<button data-preset="custom" class="${v.preset==='custom'?'on':''}">직접 배분</button></div>
+    <div class="mini" style="margin-top:6px">${v.preset==='custom' ? '아래에서 비중을 정하세요.' : esc(PRESETS[v.preset].d) + ' · ' + ASSETS.map(a=>`${a.name} ${PRESETS[v.preset].w[a.key]}%`).join(' · ')}</div>
+    ${v.preset==='custom' ? `<div class="grid" style="margin-top:8px">${ASSETS.map(a=>`<div class="fld"><label>${a.name}</label><div class="box"><input inputmode="decimal" data-w="${a.key}" value="${presetWeights(v)[a.key]}"><span class="u">%</span></div></div>`).join('')}</div><div class="mini" id="wSum"></div>` : ''}
+    <details class="more"><summary>수익률·변동성 가정 바꾸기</summary><p class="mini" style="margin-bottom:8px">장기 평균을 어림한 값이에요. 과거 수익이 미래를 보장하지 않아요. 바꾸면 모든 계산에 적용돼요.</p>
+      <table class="t"><tr><th>자산</th><th>기대 수익 (연)</th><th>변동성 (연)</th></tr>${assetAssump().map(a=>`<tr><td>${a.name}</td><td><input class="tin" inputmode="decimal" data-ar="${a.key}" value="${a.ret}"> %</td><td><input class="tin" inputmode="decimal" data-av="${a.key}" value="${a.vol}"> %</td></tr>`).join('')}</table>
+      <button class="mini" data-act="resetAssump" style="margin-top:6px;text-decoration:underline">기본값으로</button></details></div>`;
+  const val = v[f.k];
+  if(f.t==='sel') return `<div class="fld"><label>${esc(f.l)}</label><div class="box"><select data-k="${f.k}">${f.o.map(([k,l])=>`<option value="${k}" ${val===k?'selected':''}>${l}</option>`).join('')}</select><span class="u">▾</span></div><div class="h">${esc(f.h||'')}</div></div>`;
+  const u = f.u ?? UNIT[f.t];
+  return `<div class="fld"><label for="f_${f.k}">${esc(f.l)}</label><div class="box"><input id="f_${f.k}" data-k="${f.k}" data-t="${f.t}" inputmode="decimal" value="${f.t==='man' ? Number(val).toLocaleString() : val}" autocomplete="off"><span class="u">${u}</span></div><div class="h" id="h_${f.k}">${hintOf(f, val)}</div></div>`;
+}
+function hintOf(f, val){
+  if(f.t==='man' && +val>0) return `<b>${won(+val*MAN, {round:true})}</b>${f.h?' · '+esc(f.h):''}`;
+  return esc(f.h||'');
+}
+function formHTML(tab){
+  const v = vals(tab);
+  return `<div class="card"><div class="grid">${TABS[tab].fields.map(f=>fieldHTML(tab,f,v)).join('')}</div></div>`;
+}
+const num = s => { const n = parseFloat(String(s).replace(/,/g,'')); return isFinite(n) ? n : 0; };
+
+/* ---------- 차트 (SVG) ---------- */
+// 화면 폭에 맞춰 그려서 글자가 작아지지 않게
+const chartW = () => { const m = document.querySelector('#main'); return Math.max(300, Math.min(700, (m ? m.clientWidth : 360) - 34)); };
+function lineChart({series, band, w=chartW(), h=Math.round(chartW()*0.58), yFmt=won, xFmt=x=>x, xTicks, zero=false}){
+  const pad = {l:62, r:12, t:12, b:26};
+  const all = series.flatMap(s=>s.pts).concat(band ? band.lo.concat(band.hi) : []);
+  if(!all.length) return '';
+  let x0 = Math.min(...all.map(p=>p[0])), x1 = Math.max(...all.map(p=>p[0]));
+  let y0 = Math.min(...all.map(p=>p[1])), y1 = Math.max(...all.map(p=>p[1]));
+  if(zero){ y0 = Math.min(0,y0); y1 = Math.max(0,y1); } else y0 = Math.min(y0, 0) < 0 ? y0 : Math.min(0, y0);
+  if(y1===y0) y1 = y0+1; if(x1===x0) x1 = x0+1;
+  const X = x => pad.l + (x-x0)/(x1-x0)*(w-pad.l-pad.r), Y = y => pad.t + (1-(y-y0)/(y1-y0))*(h-pad.t-pad.b);
+  const ticks = 4, ys = []; for(let i=0;i<=ticks;i++) ys.push(y0+(y1-y0)*i/ticks);
+  const xs = xTicks || (()=>{ const a=[]; const step = Math.max(1, Math.ceil((x1-x0)/6)); for(let x=x0;x<=x1;x+=step) a.push(x); return a; })();
+  const path = pts => pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+  let g = `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img">`;
+  ys.forEach(y=>{ g += `<line x1="${pad.l}" x2="${w-pad.r}" y1="${Y(y)}" y2="${Y(y)}" stroke="#ece5d6"/><text x="${pad.l-6}" y="${Y(y)+4}" text-anchor="end" font-size="11" fill="#8b93a0">${esc(yFmt(y))}</text>`; });
+  xs.forEach(x=>{ g += `<text x="${X(x)}" y="${h-8}" text-anchor="middle" font-size="11" fill="#8b93a0">${esc(xFmt(x))}</text>`; });
+  if(y0<0 && y1>0) g += `<line x1="${pad.l}" x2="${w-pad.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="#1b2433" stroke-width="1"/>`;
+  if(band) g += `<path d="${path(band.hi)} ${band.lo.slice().reverse().map(p=>'L'+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('')} Z" fill="${band.color}" opacity=".22"/>`;
+  series.forEach(s=>{ g += `<path d="${path(s.pts)}" fill="none" stroke="${s.color}" stroke-width="${s.wd||2.4}" ${s.dash?`stroke-dasharray="${s.dash}"`:''} stroke-linejoin="round" stroke-linecap="round"/>`; });
+  return g + `</svg>`;
+}
+const shortWon = y => { const a=Math.abs(y); return (y<0?'−':'') + (a>=1e8 ? (Math.round(a/1e7)/10)+'억' : a>=1e4 ? Math.round(a/1e4).toLocaleString()+'만' : Math.round(a)+''); };
+const legend = items => `<div class="legend">${items.map(([c,t,d])=>`<span><i style="background:${c};${d?'opacity:.35;height:10px':''}"></i>${esc(t)}</span>`).join('')}</div>`;
+const stat = (k, v, s='', cls='') => `<div class="stat ${cls}"><div class="k">${k}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
+
+/* ===================== 탭별 결과 ===================== */
+const TYPE_NAME = {eq:'원리금균등', prin:'원금균등', bullet:'만기일시'};
+function outLoan(v){
+  const P = v.amt*MAN, n = Math.round(v.yrs*12);
+  if(!(P>0 && n>0)) return `<div class="note">대출 금액과 기간을 넣어 주세요.</div>`;
+  const rows = F.schedule({P, rate:v.rate, n, type:v.type, grace:v.type==='bullet'?0:Math.round(v.grace*12), change: v.var ? {at:Math.round(v.varAt*12), delta:v.varD} : null});
+  const totInt = F.sum(rows,'int'), first = rows[0], last = rows[rows.length-1];
+  const graceM = v.type==='bullet'?0:Math.round(v.grace*12);
+  let h = `<div class="big">`;
+  if(v.type==='eq') h += stat('매달 갚는 돈', won(rows[graceM]?.pay ?? first.pay), graceM?`거치 ${v.grace}년 동안은 ${won(first.pay)} (이자만)`:'첫 달 기준', 'hl');
+  else if(v.type==='prin') h += stat('매달 갚는 돈', won(rows[graceM].pay), `첫 상환 ${won(rows[graceM].pay)} → 마지막 ${won(last.pay)}`, 'hl');
+  else h += stat('매달 이자', won(first.pay), `만기에 원금 ${won(P)} 한 번에`, 'hl');
+  h += stat('총 이자', won(totInt), `원금의 ${pct(totInt/P*100,0)}`) + stat('총 갚는 돈', won(P+totInt)) + `</div>`;
+  if(v.var){ const bi = Math.round(v.varAt*12); if(rows[bi]) h += `<div class="note">${v.varAt}년 뒤 금리가 <b>${pct(v.rate+v.varD,2)}</b>가 되면 매달 <b>${won(rows[bi].pay)}</b> (${signWon(rows[bi].pay-rows[bi-1].pay)}).</div>`; }
+  // 차트: 잔액 & 누적 이자
+  let ci = 0; const balPts = [[0,P]], intPts = [[0,0]];
+  rows.forEach(r=>{ ci += r.int; if(r.m%12===0||r.m===rows.length){ balPts.push([r.m/12, r.bal]); intPts.push([r.m/12, ci]); } });
+  h += `<div class="sec">남은 원금과 쌓이는 이자</div><div class="card">${lineChart({series:[{pts:balPts,color:'#1b2433'},{pts:intPts,color:'#c2412d',dash:'5 4'}], yFmt:shortWon, xFmt:x=>x+'년'})}${legend([['#1b2433','남은 원금'],['#c2412d','낸 이자 합계']])}</div>`;
+  // DSR / LTV
+  if(v.income>0 || v.house>0){
+    h += `<div class="sec">대출 한도 확인</div><div class="card">`;
+    if(v.income>0){
+      const inc = v.income*MAN, other = v.other*MAN, sRate = v.rate + (v.stress||0);
+      const ann = F.dsrAnnual(P, sRate, n, v.type), dsr = (ann+other)/inc*100, lim = v.dsrLim||40;
+      const maxP = F.maxLoanByDsr(inc, other, lim, sRate, n, v.type);
+      h += `<div style="display:flex;justify-content:space-between;align-items:baseline"><b>DSR ${pct(dsr)}</b><span class="mini">한도 ${pct(lim,0)}${v.stress?` · 금리 ${pct(sRate,2)}로 심사`:''}</span></div>
+        <div class="bar" style="margin:8px 0"><i style="width:${Math.min(100,dsr)}%;background:${dsr>lim?'var(--red)':'var(--teal)'}"></i><span class="lim" style="left:${Math.min(100,lim)}%"></span></div>
+        <p style="font-size:14px">${dsr>lim ? `<span class="down">한도를 넘어요.</span> 이 조건이면 최대 <b>${won(maxP)}</b>까지 가능해요.` : `<span class="up">한도 안이에요.</span> 이 조건에서 최대 <b>${won(maxP)}</b>까지 빌릴 수 있어요.`}</p>
+        <p class="mini" style="margin-top:4px">DSR = (이 대출 1년 원리금 ${won(ann)} + 다른 대출 ${won(other)}) ÷ 연소득. ${v.type==='bullet'?'만기일시는 원금을 기간으로 나눠 반영했어요. ':''}실제 심사 기준은 은행·시기마다 달라요.</p>`;
+    }
+    if(v.house>0){ const ltv = P/(v.house*MAN)*100; h += `<div style="margin-top:${v.income>0?14:0}px"><b>LTV ${pct(ltv)}</b> <span class="mini">· 집값 ${won(v.house*MAN)} 대비 대출 비율. 지역·주택 수·생애최초 여부에 따라 한도가 달라요.</span></div>`; }
+    h += `</div>`;
+  }
+  // 연도별 표
+  const yr = []; for(let y=1; y<=Math.ceil(rows.length/12); y++){ const rs = rows.slice((y-1)*12, y*12); yr.push({y, prin:F.sum(rs,'prin'), int:F.sum(rs,'int'), bal:rs[rs.length-1].bal}); }
+  h += `<details class="more"><summary>연도별 상환표 (${yr.length}년)</summary><table class="t"><tr><th>연차</th><th>원금</th><th>이자</th><th>남은 원금</th></tr>${yr.map(r=>`<tr><td>${r.y}년</td><td>${won(r.prin)}</td><td>${won(r.int)}</td><td>${won(r.bal)}</td></tr>`).join('')}</table></details>`;
+  if(v.type==='eq') h += `<div class="note"><b>방식 비교</b> · 같은 조건 원금균등이면 총 이자 <b>${won(F.sum(F.schedule({P,rate:v.rate,n,type:'prin',grace:graceM}),'int'))}</b> (대신 초반 부담이 커요).</div>`;
+  return h;
+}
+
+function outRefi(v){
+  const o = { bal:v.bal*MAN, rate:v.rate, remain:Math.round(v.remain*12), type:v.type, newRate:v.newRate, newN:Math.round(v.newY*12), newType:v.newType,
+    feeRate:v.feeRate, elapsed:v.elapsed, freeM:Math.round(v.freeY*12), other:v.other*MAN, newChange: v.newVar ? {at:Math.round(v.varAt*12), delta:v.varD} : null };
+  if(!(o.bal>0 && o.remain>0 && o.newN>0)) return `<div class="note">남은 원금과 기간을 넣어 주세요.</div>`;
+  const r = F.refinance(o), be = F.refiBreakevenRate(o);
+  const yrs = m => m>=12 ? `${Math.floor(m/12)}년${m%12?' '+(m%12)+'개월':''}` : `${m}개월`;
+  let cls = r.net>0 ? 'good' : 'bad', head, body;
+  if(r.net>0 && r.breakeven!==null){ head = `갈아타면 ${won(r.net)} 아껴요`; body = `비용 ${won(r.costs)}은 <b>${yrs(r.breakeven)}</b> 만에 이자로 되찾아요.`; if(r.breakeven>36){ cls='mid'; body += ' 손익분기가 길어서, 그 전에 집을 팔거나 또 갈아탈 계획이면 손해일 수 있어요.'; } }
+  else { head = `지금은 갈아타면 손해예요`; body = r.costs>0 ? `비용 ${won(r.costs)}보다 줄어드는 이자가 적어요.` : `새 조건의 총 이자가 더 많아요.`; }
+  if(be!==null) body += `<br>새 금리가 <b>${pct(be,2)}</b>보다 낮으면 이득이에요.`;
+  let h = `<div class="verdict ${cls}"><b>${head}</b>${body}</div>`;
+  h += `<div class="big">${stat('매달 갚는 돈', `${won(r.newPay)}`, `지금 ${won(r.oldPay)} → <span class="${r.newPay<r.oldPay?'up':'down'}">${signWon(r.newPay-r.oldPay)}</span>`, 'hl')}
+    ${stat('총 이자', won(r.newInt), `지금대로면 ${won(r.oldInt)}`)}${stat('갈아타는 비용', won(r.costs), `중도상환 ${won(r.fee)} · 인지세 ${won(r.stamp)}${o.other?` · 기타 ${won(o.other)}`:''}`)}</div>`;
+  if(o.newN > o.remain) h += `<div class="note">새 대출 기간이 남은 기간보다 <b>${yrs(o.newN-o.remain)}</b> 길어요. 월 납입이 줄어든 만큼 이자를 오래 내서, 총 이자가 늘 수 있어요.</div>`;
+  if(r.fee>0){ const left = o.freeM - o.elapsed; h += `<div class="note">중도상환수수료는 <b>${yrs(left)}</b> 뒤면 없어져요. 금리 차이가 작다면 그때 갈아타는 것도 방법이에요.</div>`; }
+  const pts = r.curve.filter((p,i)=>i%6===0 || i===r.curve.length-1).map(p=>[p[0]/12, p[1]]);
+  h += `<div class="sec">갈아탄 뒤 쌓이는 이득 (비용 빼고)</div><div class="card">${lineChart({series:[{pts, color: r.net>0?'#0f766e':'#c2412d'}], yFmt:shortWon, xFmt:x=>Math.round(x)+'년', zero:true})}${legend([[r.net>0?'#0f766e':'#c2412d','누적 이자 절감 − 비용']])}<p class="mini">선이 0 위로 올라가는 시점이 손익분기예요.</p></div>`;
+  // 금리별 표
+  const rates = [-1,-0.75,-0.5,-0.25,0].map(d=>Math.round((v.rate+d)*100)/100).filter(x=>x>0);
+  h += `<div class="sec">새 금리별로 보면</div><div class="card"><table class="t"><tr><th>새 금리</th><th>월 납입 변화</th><th>순이익</th><th>손익분기</th></tr>${rates.map(nr=>{ const x = F.refinance({...o, newRate:nr}); return `<tr class="${Math.abs(nr-v.newRate)<1e-9?'hl':''}"><td>${pct(nr,2)}</td><td>${signWon(x.newPay-x.oldPay)}</td><td class="${x.net>0?'up':'down'}">${signWon(x.net)}</td><td>${x.net>0&&x.breakeven?yrs(x.breakeven):'–'}</td></tr>`; }).join('')}</table></div>`;
+  h += `<div class="note"><b>계산 기준</b> · 중도상환수수료 = 남은 원금 × 수수료율 × 남은 면제기간 ÷ 면제기간. 인지세는 새 대출 금액 기준 고객 부담 절반(5천만원 이하 0원). 순이익은 대출을 끝까지 유지할 때 기준이에요. 갈아탈 때도 DSR·LTV 심사를 다시 받아요.</div>`;
+  return h;
+}
+
+function presetAssumpLine(v){ const p = portOf(v); return `기대 수익 연 ${pct(p.ret*100)} · 변동성 ${pct(p.vol*100)}`; }
+function outInvest(v){
+  const w = presetWeights(v), wsum = Object.values(w).reduce((s,x)=>s+(+x||0),0);
+  if(v.preset==='custom' && Math.abs(wsum-100)>0.5) return `<div class="note">비중 합이 <b>${wsum}%</b>예요. 100%가 되게 맞춰 주세요.</div>`;
+  const p = portOf(v), years = Math.max(1, Math.min(50, Math.round(v.years))), infl = v.real ? 0.025 : 0;
+  const sm = F.simulate({ret:p.ret, vol:p.vol, years, initial:v.initial*MAN, monthly:v.monthly*MAN, growth:v.growth/100, sims:2000, seed:7, inflation:infl});
+  const prin = sm.principal, prinR = prin; // 원금(명목)
+  const after = x => x - Math.max(0, x - prin/Math.pow(1+infl, years))*v.tax/100;
+  const goal = v.goal*MAN, prob = goal>0 ? sm.finals.filter(x=>after(x)>=goal).length/sm.finals.length : null;
+  const medRate = Math.exp(F.monthlyParams(p.ret,p.vol).mu*12)-1;
+  // 보통(중간값) 수익률로, 세후 목표에 닿는 월 적립액 (적립 증가율 반영)
+  const need = goal>0 ? (() => { const rr = (1+medRate)/(1+infl)-1, mr = Math.pow(1+rr,1/12)-1;
+    const fv = mo => { let x = v.initial*MAN, pr = x; for(let m=1;m<=years*12;m++){ const c = mo*Math.pow(1+v.growth/100, Math.floor((m-1)/12)); x = x*(1+mr) + c; pr += c; } return x - Math.max(0, x-pr)*v.tax/100; };
+    if(fv(0)>=goal) return 0; let lo=0, hi=goal; for(let i=0;i<60;i++){ const mid=(lo+hi)/2; fv(mid)>=goal ? hi=mid : lo=mid; } return hi; })() : 0;
+  let h = `<div class="mini" style="margin-bottom:8px">${esc(v.preset==='custom'?'직접 배분':PRESETS[v.preset].name)} · ${presetAssumpLine(v)} · 2,000번 모의 실험${v.real?' · 오늘 돈 가치로 환산':''}</div>`;
+  h += `<div class="big">${stat(`${years}년 뒤 (보통)`, won(after(sm.p50)), `세후 · 넣은 돈 ${won(prinR)}`, 'hl')}
+    ${stat('운 나쁘면 (하위 10%)', won(after(sm.p10)), `<span class="${after(sm.p10)>=prin?'up':'down'}">${signWon(after(sm.p10)-prin)}</span>`)}
+    ${stat('운 좋으면 (상위 10%)', won(after(sm.p90)), `<span class="up">${signWon(after(sm.p90)-prin)}</span>`)}</div>`;
+  h += `<div class="big" style="margin-top:10px">${goal>0?stat('목표 달성 확률', pct(prob*100,0), `목표 ${won(goal)}`):''}${stat('원금 잃을 확률', pct(sm.lossProb*100,0), `${years}년 뒤 기준`)}${stat('중간에 겪는 최대 하락', pct(sm.mddMed*100,0), `나쁠 땐 ${pct(sm.mddBad*100,0)}까지`)}</div>`;
+  const band = { lo: sm.bands.map(b=>[b.y, b.p10]), hi: sm.bands.map(b=>[b.y, b.p90]), color:'#0f766e' };
+  let pc = v.initial*MAN; const prinPts = [[0, pc]]; for(let y=1;y<=years;y++){ for(let m=0;m<12;m++) pc += v.monthly*MAN*Math.pow(1+v.growth/100, y-1); prinPts.push([y, pc/Math.pow(1+infl,y)]); }
+  h += `<div class="sec">자산이 커지는 범위</div><div class="card">${lineChart({series:[{pts:sm.bands.map(b=>[b.y,b.p50]), color:'#0f766e'},{pts:prinPts,color:'#1b2433',dash:'5 4',wd:1.6}].concat(goal>0?[{pts:[[0,goal],[years,goal]],color:'#b7791f',dash:'2 4',wd:1.6}]:[]), band, yFmt:shortWon, xFmt:x=>x+'년'})}
+    ${legend([['#0f766e','보통 (중간값)'],['#0f766e','하위 10% ~ 상위 10%',1],['#1b2433','넣은 돈']].concat(goal>0?[['#b7791f','목표']]:[]))}<p class="mini">세금 빼기 전 값이에요.</p></div>`;
+  if(goal>0) h += `<div class="note">보통 수준 수익(연 ${pct(medRate*100)})으로 ${years}년에 목표 <b>${won(goal)}</b>을 모으려면 ${need>0 ? `세금 빼고 매달 약 <b>${won(need)}</b>${v.growth?' (첫해 기준)':''} 적립이 필요해요. 지금 ${won(v.monthly*MAN)}.` : '지금 넣어 둔 돈만으로도 닿아요.'}</div>`;
+  // 전략 비교
+  h += `<div class="sec">같은 돈, 전략별 비교</div><div class="card"><table class="t"><tr><th>전략</th><th>보통</th><th>하위 10%</th><th>최대 하락</th></tr>${Object.entries(PRESETS).map(([k,pr])=>{
+    const pp = F.portfolio(assetAssump().map(a=>({...a, w:pr.w[a.key]})), corr);
+    const x = F.simulate({ret:pp.ret, vol:pp.vol, years, initial:v.initial*MAN, monthly:v.monthly*MAN, growth:v.growth/100, sims:800, seed:7, inflation:infl});
+    return `<tr class="${v.preset===k?'hl':''}"><td>${pr.name}</td><td>${won(after(x.p50))}</td><td>${won(after(x.p10))}</td><td class="down">${pct(x.mddMed*100,0)}</td></tr>`; }).join('')}</table>
+    <p class="mini" style="margin-top:6px">주식 비중이 클수록 보통 결과는 커지지만, 중간에 크게 떨어지는 걸 견뎌야 해요. <b>떨어질 때 팔지 않을 수 있는 비중</b>이 나에게 맞는 전략이에요.</p></div>`;
+  h += `<div class="note"><b>계산 방법</b> · 자산별 기대 수익·변동성·상관관계로 포트폴리오를 만들고, 매달 무작위 수익률로 2,000번 굴려 봤어요(매달 비중 재조정 가정). 수수료·환율·세금 제도는 단순화했어요. 실제 과거 수익률 그대로가 아니에요.</div>`;
+  return h;
+}
+
+function outPrepay(v){
+  const p = portOf(v);
+  const o = { bal:v.bal*MAN, rate:v.rate, remain:Math.round(v.remain*12), extra:v.extra*MAN, years:Math.max(1, Math.min(40, Math.round(v.years))), ret:p.ret, vol:p.vol, tax:v.tax/100 };
+  if(!(o.bal>0 && o.remain>0 && o.extra>0)) return `<div class="note">대출과 매달 여유 자금을 넣어 주세요.</div>`;
+  const r = F.prepayVsInvest(o);
+  const winB = r.winB, cls = winB>=0.6 ? 'good' : winB<=0.4 ? 'bad' : 'mid';
+  const head = winB>=0.6 ? `투자 쪽이 유리할 때가 많아요 (${pct(winB*100,0)})` : winB<=0.4 ? `대출 갚는 쪽이 유리할 때가 많아요 (${pct((1-winB)*100,0)})` : `반반이에요 — 성향대로 고르세요`;
+  let h = `<div class="verdict ${cls}"><b>${head}</b>대출 금리 ${pct(v.rate,2)}를 갚는 건 <b>세금 없이 확정으로 ${pct(v.rate,2)} 버는 것</b>과 같아요. 투자는 보통 더 벌지만 확정이 아니에요.</div>`;
+  h += `<div class="big">${stat('A. 추가 상환하면', `이자 ${won(r.intSaved)} 절감`, `대출이 ${Math.floor(r.monthsSaved/12)}년 ${r.monthsSaved%12}개월 일찍 끝나요`, 'hl')}
+    ${stat('B. 투자하면 (보통)', signWon(r.D.p50), 'A보다 순자산이 이만큼 많거나 적어요')}
+    ${stat('B가 이길 확률', pct(winB*100,0), `${o.years}년 뒤 기준`)}</div>`;
+  const all = [r.A.p10,r.A.p90,r.B.p10,r.B.p90], lo = Math.min(...all), hi = Math.max(...all), X = x => ((x-lo)/(hi-lo||1)*100).toFixed(1)+'%';
+  const rb = (name, q, c) => `<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;font-size:13px"><b>${name}</b><span class="mini">${Math.abs(q.p90-q.p10)<1 ? '확정 '+won(q.p50) : '보통 '+won(q.p50)}</span></div><div class="rangebar"><div class="track"></div><div class="rng" style="left:${X(q.p10)};width:calc(${X(q.p90)} - ${X(q.p10)});background:${c};opacity:.35"></div><div class="med" style="left:calc(${X(q.p50)} - 2px)"></div></div><div style="display:flex;justify-content:space-between" class="mini"><span>하위 10% ${won(q.p10)}</span><span>상위 10% ${won(q.p90)}</span></div></div>`;
+  h += `<div class="sec">${o.years}년 뒤 순자산 (투자금 − 남은 대출)</div><div class="card">${rb('A. 추가 상환', r.A, '#1b2433')}${rb('B. 투자', r.B, '#0f766e')}<p class="mini" style="margin-top:8px">A도 대출을 다 갚은 뒤에는 그 돈을 같은 전략으로 투자한다고 가정했어요.</p></div>`;
+  h += `<div class="note"><b>이럴 땐 상환 쪽</b> · 비상금이 없을 때, 금리가 높을 때(대략 5% 이상), 변동금리라 불안할 때, 떨어지는 장을 못 견딜 때.<br><b>이럴 땐 투자 쪽</b> · 금리가 낮고 고정일 때, 10년 이상 길게 볼 때, 연금저축·ISA처럼 세금 혜택 계좌를 쓸 때.<br>중도상환수수료가 남아 있으면 그만큼 상환 효과가 줄어요.</div>`;
+  return h;
+}
+
+function outHouse(v){
+  const o = { price:v.price*MAN, jeonse:v.jeonse*MAN, cash:v.cash*MAN, mRate:v.mRate, mYears:v.mYears, jRate:v.jRate, grow:v.grow, jGrow:v.jGrow, inv:v.inv,
+    acqRate: v.acqAuto ? F.acqTaxRate(v.price*MAN) : v.acqPct/100, brokerBuy:v.bBuy, brokerSell:v.bSell, hold:v.hold, years:Math.max(1,Math.min(30,v.years)) };
+  if(!(o.price>0 && o.jeonse>0)) return `<div class="note">매매가와 전세가를 넣어 주세요.</div>`;
+  const r = F.buyVsJeonse(o), be = F.buyBreakevenGrowth(o);
+  const buyWin = r.diff>0;
+  let h = `<div class="verdict ${buyWin?'good':'mid'}"><b>${o.years}년 뒤엔 ${buyWin?'사는 쪽':'전세 쪽'}이 ${won(Math.abs(r.diff))} 많아요</b>`;
+  h += be===null ? '이 가정에선 집값이 많이 올라도 전세가 유리해요.' : `집값이 연 <b>${pct(be,1)}</b> 넘게 오르면 사는 게 유리해요. (지금 가정 ${pct(v.grow,1)})`;
+  h += `</div>`;
+  h += `<div class="big">${stat('사면 · 순자산', won(r.buy), `대출 ${won(r.loanB)} · 첫 달 ${won(r.firstPayB)}`, 'hl')}${stat('전세면 · 순자산', won(r.jeonse), `전세대출 ${won(r.loanJ)} · 이자 월 ${won(r.loanJ*o.jRate/100/12)}`)}${stat('살 때 드는 비용', won(r.acq), `취득세 ${pct(o.acqRate*100,2)} + 중개 ${pct(o.brokerBuy,1)}`)}</div>`;
+  if(r.loanB > o.price*0.7) h += `<div class="note">주담대가 집값의 <b>${pct(r.loanB/o.price*100,0)}</b>예요. LTV·DSR 한도를 넘을 수 있으니 <a href="#loan">대출 계산</a>에서 한도를 확인하세요.</div>`;
+  const pb = [[0, o.cash]].concat(r.series.map(s=>[s.m/12, s.buy])), pj = [[0, o.cash]].concat(r.series.map(s=>[s.m/12, s.jeonse]));
+  h += `<div class="sec">순자산 변화</div><div class="card">${lineChart({series:[{pts:pb,color:'#1b2433'},{pts:pj,color:'#b7791f'}], yFmt:shortWon, xFmt:x=>x+'년'})}${legend([['#1b2433','사는 경우'],['#b7791f','전세 사는 경우']])}<p class="mini">사는 경우 순자산 = 집값(판다면 중개보수 뺌) − 남은 대출 + 남는 돈 투자. 전세 = 보증금 − 전세대출 + 남는 돈 투자.</p></div>`;
+  const gs = [-2,0,2,4,6];
+  h += `<div class="sec">집값 상승률에 따라</div><div class="card"><table class="t"><tr><th>집값 (연)</th><th>사면</th><th>전세면</th><th>차이</th></tr>${gs.map(g=>{ const x = F.buyVsJeonse({...o, grow:g}); return `<tr class="${Math.abs(g-v.grow)<1e-9?'hl':''}"><td>${g>0?'+':''}${g}%</td><td>${shortWon(x.buy)}</td><td>${shortWon(x.jeonse)}</td><td class="${x.diff>0?'up':'down'}">${x.diff>0?'매수 ':'전세 '}+${shortWon(Math.abs(x.diff))}</td></tr>`; }).join('')}</table></div>`;
+  h += `<div class="note"><b>단순화한 부분</b> · 양도세(1주택 비과세 가정), 농어촌특별세, 전세 중개보수, 이사비, 청약 기회는 빠져 있어요. 취득세 자동 계산은 1주택 기준이에요. 전세는 보증금을 돌려받는다고 가정했어요(전세 사기·역전세 위험은 반영 안 됨).</div>`;
+  return h;
+}
+
+function viewHome(){
+  return `<div class="kicker">오늘의 전략실</div><h2 class="title">돈 결정을 숫자로 먼저 해 보세요</h2><p class="lead">투자 전략, 대출, 집 문제를 같은 가정으로 계산해서 비교할 수 있어요.</p>
+  <div class="home-grid">
+    ${[['loan','01','대출 계산','월 상환액·총이자·상환표, DSR로 최대 한도까지'],['refi','02','대출 갈아타기','중도상환수수료·인지세까지 넣고 손익분기 개월'],['invest','03','투자 시뮬레이션','공격·균형·안정 전략을 2,000번 모의 실험'],['prepay','04','상환 vs 투자','여유 자금, 대출 갚을까 투자할까'],['house','05','매수 vs 전세','몇 % 오르면 사는 게 이득인지']]
+      .map(([k,n,t,d])=>`<button class="tool" data-tab="${k}"><span class="n">${n}</span><b>${t}</b><span>${d}</span></button>`).join('')}
+  </div>
+  <div class="sec">순서대로 점검하기</div>
+  <div class="card"><ol class="steps">
+    <li><b>비상금 먼저</b><span>생활비 3~6개월은 예금에. 투자금은 몇 년 안 쓸 돈으로만.</span></li>
+    <li><b>비싼 빚부터</b><span>카드론·신용대출처럼 금리 높은 빚이 있으면 투자보다 상환이 확실한 수익이에요. → <a href="#prepay">상환 vs 투자</a></span></li>
+    <li><b>주담대는 금리 차이와 수수료</b><span>금리가 0.5%p 이상 내려갔거나 중도상환수수료 면제가 가까우면 갈아타기를 계산해 보세요. → <a href="#refi">갈아타기</a></span></li>
+    <li><b>투자는 나눠서, 꾸준히</b><span>한 번에 몰기보다 매달 적립. 떨어져도 팔지 않을 만큼만 주식 비중을. → <a href="#invest">투자 시뮬</a></span></li>
+    <li><b>집은 손익분기 상승률로</b><span>"오를까?" 대신 "몇 % 이상 오르면 사는 게 낫나?"로 생각해요. → <a href="#house">매수 vs 전세</a></span></li>
+  </ol></div>
+  <div class="note">입력값은 이 휴대폰(브라우저)에만 저장돼요. 서버로 보내지 않아요.</div>`;
+}
+
+/* ===================== 그리기 ===================== */
+const OUT = { loan:outLoan, refi:outRefi, invest:outInvest, prepay:outPrepay, house:outHouse };
+const INTRO = {
+  loan:['대출 계산기','얼마를 매달 갚고, 이자를 모두 얼마나 내는지. 소득을 넣으면 DSR로 빌릴 수 있는 최대 금액도 알려 줘요.'],
+  refi:['아파트 대출 갈아타기','지금 대출과 새 대출을 비교해요. 중도상환수수료·인지세를 빼고도 이득인지, 몇 달이면 본전인지.'],
+  invest:['투자 전략 시뮬레이션','전략을 고르고 매달 적립액을 넣으면, 좋을 때·보통·나쁠 때의 결과를 범위로 보여 줘요.'],
+  prepay:['남는 돈, 상환할까 투자할까','매달 남는 돈을 대출 갚는 데 쓸지, 투자할지 같은 조건으로 비교해요.'],
+  house:['아파트 매수 vs 전세','같은 집을 사는 것과 전세로 사는 것, 몇 년 뒤 순자산을 비교해요.']
+};
+function render(){
+  $('#tabs').innerHTML = ORDER.map(k=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${TABS[k].label}</button>`).join('');
+  const t = S.tab;
+  if(t==='home'){ $('#main').innerHTML = viewHome(); return; }
+  $('#main').innerHTML = `<div class="kicker">${String(ORDER.indexOf(t)).padStart(2,'0')}</div><h2 class="title">${INTRO[t][0]}</h2><p class="lead">${INTRO[t][1]}</p>${formHTML(t)}<div id="out" style="margin-top:14px"></div>`;
+  compute();
+}
+function compute(){
+  const out = $('#out'); if(!out) return;
+  try{ out.innerHTML = OUT[S.tab](vals(S.tab)); }
+  catch(e){ console.error(e); out.innerHTML = `<div class="note">입력값을 확인해 주세요.</div>`; }
+}
+let tmr; const later = fn => { clearTimeout(tmr); tmr = setTimeout(fn, 180); };
+function go(tab){ S.tab = tab; save(); if(location.hash.slice(1)!==tab) history.replaceState(null,'','#'+tab); render(); const nb = document.querySelector(`#tabs [data-tab="${tab}"]`); nb && nb.scrollIntoView({inline:'center',block:'nearest'}); window.scrollTo({top:0}); }
+
+/* ===================== 이벤트 ===================== */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab],[data-preset],[data-act],a[href^="#"]'); if(!t) return;
+  if(t.matches('a[href^="#"]')){ const k = t.getAttribute('href').slice(1); if(ORDER.includes(k)){ e.preventDefault(); go(k); } return; }
+  if(t.dataset.tab) return go(t.dataset.tab);
+  if(t.dataset.preset){ const v = vals(S.tab); if(t.dataset.preset==='custom' && v.preset!=='custom') v.w = {...presetWeights(v)}; v.preset = t.dataset.preset; save(); return render(); }
+  if(t.dataset.act==='resetAssump'){ S.assets = {}; save(); return render(); }
+});
+document.addEventListener('input', e => {
+  const el = e.target; const v = S.tab!=='home' ? vals(S.tab) : null; if(!v) return;
+  if(el.dataset.k && el.type!=='checkbox' && el.tagName!=='SELECT'){
+    const f = TABS[S.tab].fields.find(x=>x.k===el.dataset.k);
+    v[f.k] = num(el.value);
+    const hh = $('#h_'+f.k); if(hh) hh.innerHTML = hintOf(f, v[f.k]);
+    save(); return later(compute);
+  }
+  if(el.dataset.w){ v.w = v.w || {...presetWeights(v)}; v.w[el.dataset.w] = num(el.value); const s = Object.values(v.w).reduce((a,b)=>a+(+b||0),0); const ws=$('#wSum'); if(ws) ws.innerHTML = `합계 <b class="${Math.abs(s-100)<0.5?'up':'down'}">${s}%</b>`; save(); return later(compute); }
+  if(el.dataset.ar || el.dataset.av){ const k = el.dataset.ar || el.dataset.av; S.assets[k] = {...(S.assets[k]||{}), [el.dataset.ar?'ret':'vol']: Math.max(0, num(el.value))}; save(); return later(compute); }
+});
+document.addEventListener('change', e => {
+  const el = e.target; if(!el.dataset.k || S.tab==='home') return;
+  const v = vals(S.tab);
+  if(el.type==='checkbox'){ v[el.dataset.k] = el.checked; save(); return render(); }
+  if(el.tagName==='SELECT'){ v[el.dataset.k] = el.value; save(); return render(); }
+  // 금액 칸은 쉼표 넣어 다시 보여 주기
+  if(el.dataset.t==='man'){ el.value = Number(v[el.dataset.k]).toLocaleString(); }
+});
+let lastW = innerWidth; window.addEventListener('resize', () => { if(Math.abs(innerWidth-lastW)>40){ lastW = innerWidth; later(compute); } });
+window.addEventListener('hashchange', () => { const k = location.hash.slice(1); if(ORDER.includes(k) && k!==S.tab) go(k); });
+render();
+</script>
+</body>
+</html>
