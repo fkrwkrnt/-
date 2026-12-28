@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1318">
+<title>우리끼리 투자 리그</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --bg:#0f1318; --card:#181d24; --card2:#1f252e; --line:#2a313c; --text:#eef1f5; --sub:#9aa4b2; --faint:#6b7685;
+  --accent:#f4b740; --accent2:#ffd27a; --up:#ff5d5d; --down:#4d8dff; --ok:#3ecf8e; --warn:#ff9f43;
+  --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:15px;line-height:1.5}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+a{color:inherit}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--sub)}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 24px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 16px}
+.brand{font-size:12px;letter-spacing:.14em;color:var(--accent);font-weight:700}
+h1{font-size:24px;margin:2px 0 0;letter-spacing:-.02em}
+h2{font-size:16px;margin:0}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;color:var(--sub);background:var(--card)}
+.pill.admin{border-color:var(--accent);color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card.hl{background:linear-gradient(160deg,#232a35,#181d24 60%);border-color:#38404c}
+.row{display:flex;align-items:center;gap:10px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.muted{color:var(--sub)} .faint{color:var(--faint)} .small{font-size:12.5px} .tiny{font-size:11.5px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card2);border-radius:12px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--sub)} .stat .v{font-size:17px;font-weight:700;margin-top:2px}
+.btn{border:0;border-radius:12px;padding:12px 14px;font-weight:700;cursor:pointer;background:var(--card2);color:var(--text);white-space:nowrap}
+.stat .v.small{font-size:14px}
+.acts{display:flex;flex-direction:column;gap:6px;flex:none}
+.btn.primary{background:var(--accent);color:#1b1404}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn.danger{background:#3a1f22;color:#ff8f8f}
+.btn.block{width:100%}
+.btn.sm{padding:7px 10px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.45}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 6px;font-weight:600;color:var(--sub);cursor:pointer}
+.seg button.on{background:var(--bg);color:var(--text);box-shadow:0 1px 0 rgba(255,255,255,.04)}
+.seg.buy button.on.b{background:var(--up);color:#fff} .seg.buy button.on.s{background:var(--down);color:#fff}
+label.f{display:block;margin:12px 0 0}
+label.f .lab{display:flex;justify-content:space-between;font-size:12.5px;color:var(--sub);margin-bottom:5px}
+.inp{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none}
+.inp:focus{border-color:var(--accent)}
+.list{display:flex;flex-direction:column}
+.item{display:flex;align-items:center;gap:12px;padding:12px 2px;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .grow{flex:1;min-width:0}
+.item .name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.right{text-align:right}
+.rank{width:30px;height:30px;border-radius:10px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:none}
+.rank.r1{background:var(--accent);color:#1b1404} .rank.r2{background:#c7ced8;color:#14181d} .rank.r3{background:#b9805a;color:#1d120b}
+.tag{display:inline-block;font-size:11px;border-radius:6px;padding:1px 6px;background:var(--card2);color:var(--sub);margin-left:4px;vertical-align:1px}
+.tag.w{background:#3a2c12;color:var(--accent2)} .tag.r{background:#3a1f22;color:#ff9a9a} .tag.b{background:#1b2a44;color:#8fb5ff}
+.empty{text-align:center;color:var(--sub);padding:28px 10px}
+.click{cursor:pointer}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(15,19,24,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20}
+nav.tabs .in{display:flex;max-width:560px;width:100%}
+nav.tabs a{flex:1;text-align:center;text-decoration:none;color:var(--faint);font-size:11px;padding:4px 0;font-weight:600}
+nav.tabs a .ic{display:block;font-size:20px;line-height:1.3;filter:grayscale(1) opacity(.6)}
+nav.tabs a.on{color:var(--text)} nav.tabs a.on .ic{filter:none}
+.bar{height:8px;border-radius:99px;background:var(--card2);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent)}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border:1px solid var(--line)}
+.sheet h3{margin:0 0 4px;font-size:18px}
+.results{max-height:230px;overflow:auto;margin-top:6px;border:1px solid var(--line);border-radius:12px}
+.results div{padding:9px 12px;border-top:1px solid var(--line);cursor:pointer}
+.results div:first-child{border-top:0}
+.results div:hover{background:var(--card2)}
+.chosen{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border-radius:12px;padding:10px 12px;margin-top:8px}
+.note{background:#2a2412;color:#ffd98a;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px}
+.note.red{background:#3a1f22;color:#ffb0b0}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#f2f4f7;color:#111;border-radius:12px;padding:10px 16px;font-weight:600;z-index:80;max-width:90vw;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.choice button{border:1px solid var(--line);background:var(--card2);border-radius:14px;padding:14px;text-align:left;cursor:pointer}
+.choice button.on{border-color:var(--accent);background:#2a2412}
+.choice b{display:block;font-size:19px}
+details.fold summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.fold summary::-webkit-details-marker{display:none}
+details.fold summary:after{content:"펼치기";font-size:12.5px;color:var(--sub);text-decoration:underline}
+details.fold[open] summary:after{content:"접기"}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th,table.t td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{color:var(--sub);font-weight:600;border-top:0}
+.rules h3{font-size:15px;margin:18px 0 6px;color:var(--accent2)}
+.rules ol,.rules ul{padding-left:20px;margin:6px 0}
+.rules li{margin:4px 0}
+.formula{background:var(--card2);border-radius:12px;padding:10px 12px;font-size:13.5px;margin:6px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12.5px;background:var(--card2);cursor:pointer;color:var(--sub)}
+.chip.on{border-color:var(--accent);color:var(--accent)}
+.del{opacity:.5;text-decoration:line-through}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="empty"><span class="spin"></span> 불러오는 중…</div></div>
+<nav class="tabs" id="tabs" hidden><div class="in">
+  <a href="#rank" data-t="rank"><span class="ic">🏆</span>순위</a>
+  <a href="#me" data-t="me"><span class="ic">💼</span>내 계좌</a>
+  <a href="#members" data-t="members"><span class="ic">👥</span>멤버</a>
+  <a href="#hall" data-t="hall"><span class="ic">🎖️</span>명예의 전당</a>
+  <a href="#rules" data-t="rules"><span class="ic">📘</span>규칙</a>
+</div></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js"></script>
+<script>
+'use strict';
+/* =========================================================
+   계산 엔진 (화면과 확정이 같은 계산을 써요)
+   ========================================================= */
+const BASE = 1000000;
+const ASSET = { kr:'국내', us:'미국', coin:'코인', gold:'금현물' };
+const E = {
+  key: t => t.asset + ':' + t.code,
+  unit: t => t.asset === 'us' ? (+t.price) * (+t.fx || 0) : +t.price,
+  sortTrades: a => a.slice().sort((x, y) => (x.traded_at < y.traded_at ? -1 : x.traded_at > y.traded_at ? 1 : (x.created_at < y.created_at ? -1 : 1))),
+  // 거래로 현금·보유 수량·평균단가(이동평균) 만들기
+  book(trades, principal){
+    let cash = principal; const pos = {};
+    for (const t of E.sortTrades(trades)) {
+      const k = E.key(t), q = +t.qty, amt = q * E.unit(t);
+      const p = pos[k] || (pos[k] = { key:k, asset:t.asset, code:t.code, name:t.name, qty:0, avg:0, avgUsd:0, buy:0, sell:0 });
+      p.name = t.name;
+      if (t.side === 'sell') { cash += amt; p.qty -= q; p.sell += amt; }
+      else {
+        const base = Math.max(p.qty, 0);
+        p.avg = (p.avg * base + amt) / (base + q);
+        if (t.asset === 'us') p.avgUsd = (p.avgUsd * base + q * (+t.price)) / (base + q);
+        p.qty += q; p.buy += amt; cash -= amt;
+      }
+      if (Math.abs(p.qty) < 1e-10) p.qty = 0;
+    }
+    return { cash, pos };
+  },
+  // 원화 기준가 (미국은 달러 × 지금 환율)
+  px(prices, k, asset){
+    const it = prices && prices.items && prices.items[k];
+    if (!it || !(it.p > 0)) return null;
+    if (asset === 'us') return prices.fx > 0 ? it.p * prices.fx : null;
+    return it.p;
+  },
+  value(b, prices){
+    let ev = b.cash; const rows = [];
+    for (const p of Object.values(b.pos)) {
+      if (!p.qty) continue;
+      const live = E.px(prices, p.key, p.asset);
+      const price = live == null ? p.avg : live;
+      const val = p.qty * price;
+      ev += val;
+      const it = prices && prices.items && prices.items[p.key];
+      rows.push({ ...p, price, val, missing: live == null, st: it ? it.st : null, usd: it && p.asset === 'us' ? it.p : null,
+        pl: val - p.qty * p.avg, plr: p.avg > 0 ? price / p.avg - 1 : 0 });
+    }
+    rows.sort((a, b) => b.val - a.val);
+    return { ev, cash: b.cash, rows };
+  },
+  // 한 시즌 순위 계산
+  standings(D, season, prices, now){
+    const sea = D.seasons.find(s => s.no === season); if (!sea) return [];
+    const confs = D.confirms.filter(c => c.season === season).sort((a, b) => a.round - b.round);
+    const last = confs[confs.length - 1] || null;
+    const since = last ? last.confirmed_at : sea.started_at;
+    const out = [];
+    for (const en of D.entries.filter(e => e.season === season)) {
+      const m = D.members.find(x => x.id === en.member); if (!m || m.kicked) continue;
+      const P = en.principal;
+      const tr = D.trades.filter(t => t.season === season && t.member === m.id && !t.deleted && (!now || t.traded_at <= now));
+      const v = E.value(E.book(tr, P), prices);
+      const before = last ? tr.filter(t => t.traded_at <= last.confirmed_at) : [];
+      const startEv = last ? E.value(E.book(before, P), last.prices).ev : P;
+      const n = tr.filter(t => t.side !== 'start' && t.traded_at > since).length;
+      out.push({ member:m.id, name:m.name, login:m.login, principal:P, ev:Math.round(v.ev), ret:v.ev / P - 1,
+        conv:Math.round((v.ev - P) * BASE / P), startEv:Math.round(startEv),
+        periodConv:Math.round((v.ev - startEv) * BASE / P), periodRet: startEv > 0 ? v.ev / startEv - 1 : 0,
+        n, traded:n > 0, cashRatio: v.ev > 0 ? Math.max(0, v.cash) / v.ev : 0, missing: v.rows.filter(r => r.missing).length });
+    }
+    out.sort((a, b) => b.conv - a.conv || a.name.localeCompare(b.name));
+    out.forEach((r, i) => { r.rank = i > 0 && out[i-1].conv === r.conv ? out[i-1].rank : i + 1; });
+    return out;
+  },
+  awards(res){
+    const a = {}; if (res.length < 1) return a;
+    const ids = f => res.filter(f).map(r => r.member);
+    const ext = (fn, big) => { const vals = res.map(fn); const mx = big ? Math.max(...vals) : Math.min(...vals);
+      if (vals.every(v => v === vals[0])) return null; return ids(r => fn(r) === mx); };
+    a.first = ids(r => r.rank === 1);
+    if (res.length > 1) { const lr = Math.max(...res.map(r => r.rank)); if (lr > 1) a.last = ids(r => r.rank === lr); }
+    const most = ext(r => r.n, true), least = ext(r => r.n, false), cash = ext(r => Math.round(r.cashRatio * 1e4), true);
+    if (most) a.most = most; if (least) a.least = least; if (cash) a.cash = cash;
+    return a;
+  }
+};
+const AW = { first:['⭐','주간 1등'], last:['☕','주간 꼴등'], most:['😵‍💫','최다거래'], least:['😌','최소거래'], visit:['😏','최다방문'], cash:['🥱','현금보유 1등'] };
+
+/* =========================================================
+   공통 도우미
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won = n => (n < 0 ? '−' : '') + Math.abs(Math.round(n)).toLocaleString('ko-KR') + '원';
+const swon = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(Math.round(n)).toLocaleString('ko-KR') + '원';
+const pct = (r, d = 2) => (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r * 100).toFixed(d) + '%';
+const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
+const qtyFmt = q => { const s = (+q).toLocaleString('ko-KR', { maximumFractionDigits: 8 }); return s; };
+const priceFmt = (p, asset) => asset === 'us' ? '$' + (+p).toLocaleString('en-US', { maximumFractionDigits: 4 }) : (+p).toLocaleString('ko-KR', { maximumFractionDigits: 4 }) + '원';
+const KST = { timeZone: 'Asia/Seoul' };
+const dt = s => { const d = new Date(s); return d.toLocaleString('ko-KR', { ...KST, month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false }); };
+const dday = s => new Date(s).toLocaleDateString('ko-KR', { ...KST, year:'2-digit', month:'numeric', day:'numeric' });
+function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+function localInput(d){ const z = new Date(d.getTime() + 9 * 3600e3); return z.toISOString().slice(0, 16); } // 한국시간 입력칸
+function fromLocal(v){ return v ? new Date(v + ':00+09:00').toISOString() : null; }
+
+const S = {
+  sb:null, me:null, admin:localStorage.getItem('sl_admin') || null,
+  D:{ members:[], seasons:[], entries:[], trades:[], confirms:[] },
+  prices:{ t:null, fx:null, items:{} }, pricesOk:false, logs:{}
+};
+async function rpc(fn, args){
+  const { data, error } = await S.sb.rpc(fn, args);
+  if (error) throw new Error((error.message || '오류가 났어요.').replace(/^.*?ERROR:\s*/, ''));
+  if (data && typeof data === 'object' && typeof data.error === 'string') throw new Error(data.error);
+  return data;
+}
+async function fetchAll(table){
+  let out = [], i = 0;
+  for (;;) {
+    const { data, error } = await S.sb.from(table).select('*').range(i, i + 999);
+    if (error) throw error;
+    out = out.concat(data || []); if (!data || data.length < 1000) break; i += 1000;
+  }
+  return out;
+}
+async function loadData(){
+  const [members, seasons, entries, trades, confirms] = await Promise.all(['sl_members','sl_seasons','sl_entries','sl_trades','sl_confirms'].map(fetchAll));
+  const iso = (o, ks) => { for (const k of ks) if (o[k]) o[k] = new Date(o[k]).toISOString(); return o; };
+  const n = x => { x.qty = +x.qty; x.price = +x.price; x.fx = x.fx == null ? null : +x.fx; return iso(x, ['traded_at','created_at','updated_at']); };
+  seasons.forEach(x => iso(x, ['started_at','ended_at'])); entries.forEach(x => iso(x, ['joined_at'])); confirms.forEach(x => iso(x, ['confirmed_at']));
+  S.D = { members, seasons:seasons.sort((a, b) => a.no - b.no), entries, trades:trades.map(n), confirms:confirms.sort((a, b) => a.season - b.season || a.round - b.round) };
+  if (S.me) { const m = members.find(x => x.login === S.me.login); if (!m || m.kicked) { S.me = null; localStorage.removeItem('sl_login'); } else S.me = m; }
+}
+const active = () => S.D.seasons.find(s => !s.ended_at) || null;
+const lastSeason = () => S.D.seasons[S.D.seasons.length - 1] || null;
+const memberById = id => S.D.members.find(m => m.id === id);
+const entryOf = (season, member) => S.D.entries.find(e => e.season === season && e.member === member);
+const confirmsOf = season => S.D.confirms.filter(c => c.season === season);
+const finalOf = season => S.D.confirms.find(c => c.season === season && c.is_final) || null;
+
+async function loadPrices(fresh){
+  try {
+    const r = await fetch('/api/stock?a=prices' + (fresh ? '&fresh=' + Date.now() : ''));
+    if (!r.ok) throw 0;
+    const j = await r.json();
+    // 방금 산 종목처럼 공용 시세에 아직 없는 종목은 따로 받아요
+    const a = active();
+    if (a) {
+      const need = [...new Set(S.D.trades.filter(t => t.season === a.no && !t.deleted).map(E.key))].filter(k => !j.items[k]);
+      if (need.length) { try { const r2 = await fetch('/api/stock?a=quote&k=' + encodeURIComponent(need.slice(0, 20).join(','))); if (r2.ok) { const j2 = await r2.json(); Object.assign(j.items, j2.items); if (!j.fx) j.fx = j2.fx; } } catch (e) {} }
+    }
+    S.prices = j; S.pricesOk = true;
+  } catch (e) { S.pricesOk = false; }
+}
+
+/* =========================================================
+   라우팅
+   ========================================================= */
+function route(){ return (location.hash || '#rank').slice(1).split('/'); }
+function render(){
+  const [t, a, b] = route();
+  document.querySelectorAll('nav.tabs a').forEach(x => x.classList.toggle('on', x.dataset.t === ({ m:'members', club:'members' }[t] || t)));
+  const app = $('#app');
+  try {
+    if (t === 'me') app.innerHTML = viewMe();
+    else if (t === 'members') app.innerHTML = viewMembers();
+    else if (t === 'm') app.innerHTML = viewMember(a, b ? +b : null);
+    else if (t === 'club') app.innerHTML = viewClub(a ? +a : null);
+    else if (t === 'hall') app.innerHTML = viewHall();
+    else if (t === 'rules') app.innerHTML = viewRules();
+    else app.innerHTML = viewRank();
+  } catch (e) { console.error(e); app.innerHTML = `<div class="empty">화면을 그리다 문제가 생겼어요.<br><span class="small">${esc(e.message)}</span></div>`; }
+}
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+
+function head(title, sub, right){
+  return `<header class="top"><div><div class="brand">INVEST LEAGUE</div><h1>${title}</h1>${sub ? `<div class="muted small">${sub}</div>` : ''}</div>
+  <div class="row">${S.admin ? '<span class="pill admin">운영자</span>' : ''}${right || ''}</div></header>`;
+}
+
+/* =========================================================
+   순위
+   ========================================================= */
+function viewRank(){
+  const a = active();
+  if (!a) {
+    const ls = lastSeason();
+    let h = head('우리끼리 투자 리그', ls ? `시즌 ${ls.no} 끝 · 다음 시즌 준비 중` : '첫 시즌 준비 중');
+    if (S.admin) h += `<div class="card"><div class="between"><div><b>새 시즌 시작</b><div class="muted small">시작하면 멤버들이 원금을 골라 참가할 수 있어요.</div></div><button class="btn primary" data-act="seasonStart">시즌 ${(ls ? ls.no : 0) + 1} 시작</button></div></div>`;
+    const fin = ls && finalOf(ls.no);
+    if (fin) h += `<div class="card"><div class="between"><h2>시즌 ${ls.no} 최종 순위</h2><span class="muted small">${dday(fin.confirmed_at)} 종료</span></div><div class="list" style="margin-top:6px">${fin.results.map(r => rankRow(r, true)).join('')}</div></div>`;
+    else h += `<div class="card empty">아직 시즌이 시작되지 않았어요.<br><span class="small">운영자가 시즌을 시작하면 ‘내 계좌’에서 참가할 수 있어요.</span></div>`;
+    h += memberStrip();
+    return h;
+  }
+  const confs = confirmsOf(a.no);
+  const last = confs[confs.length - 1];
+  const res = E.standings(S.D, a.no, S.prices);
+  let h = head('순위', `시즌 ${a.no} · ${confs.length + 1}회차`, `<button class="btn ghost sm" data-act="refresh">↻</button>`);
+  h += `<div class="card"><div class="stats">
+    <div class="stat"><div class="k">기간</div><div class="v small">${dt(last ? last.confirmed_at : a.started_at)} ~ 지금</div></div>
+    <div class="stat"><div class="k">시세 기준</div><div class="v small">${S.pricesOk && S.prices.t ? dt(S.prices.t) : '<span class="faint">가져오지 못함</span>'}</div></div>
+  </div><div class="muted tiny" style="margin-top:8px">순위 = 시즌 시작부터 쌓인 <b>환산 수익금</b>(원금 100만원 기준). 이름 아래는 이번 주(직전 확정 이후) 수익률이에요.</div></div>`;
+  if (S.admin) h += `<div class="card"><b>운영자</b><div class="muted small">‘지금 확정’은 지금 시세로 ${confs.length + 1}회차 결과를 저장해요. ‘시즌 종료’는 마지막 확정과 함께 시즌을 끝내요.</div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" style="flex:1" data-act="confirm">지금 확정</button><button class="btn danger" style="flex:1" data-act="seasonEnd">시즌 종료</button></div></div>`;
+  if (!res.length) h += `<div class="card empty">아직 시즌에 참가한 멤버가 없어요.<br><a href="#me" class="small">내 계좌에서 참가하기 →</a></div>`;
+  else h += `<div class="card"><div class="list">${res.map(r => rankRow(r)).join('')}</div></div>`;
+  if (confs.length) {
+    h += `<div class="card"><details class="fold"><summary><h2>지난 확정 결과</h2></summary><div class="list" style="margin-top:8px">${confs.slice().reverse().map(c => {
+      const aw = c.awards || {};
+      const nm = ids => (ids || []).map(id => esc((memberById(id) || {}).name || '?')).join(', ');
+      return `<div class="item"><div class="grow"><b>${c.round}회차</b> <span class="muted small">${dt(c.confirmed_at)}</span><div class="small">⭐ ${nm(aw.first) || '—'} · ☕ ${nm(aw.last) || '—'}</div></div></div>`;
+    }).join('')}</div></details></div>`;
+  }
+  h += memberStrip();
+  return h;
+}
+function rankRow(r, fin){
+  const sub = fin ? `<span class="${cls(r.ret)}">${pct(r.ret)}</span>` : `이번 주 <span class="${cls(r.periodRet)}">${pct(r.periodRet)}</span>`;
+  return `<a class="item click" href="#m/${r.member}" style="text-decoration:none">
+    <div class="rank r${r.rank}">${r.rank}</div>
+    <div class="grow"><div class="name">${esc(r.name)} <span class="faint small">@${esc(r.login || (memberById(r.member) || {}).login || '')}</span>${r.principal === 500000 ? '<span class="tag">50만 ×2</span>' : ''}</div><div class="small muted">${sub}${!fin && r.missing ? ' · <span class="faint">시세 없음 ' + r.missing + '</span>' : ''}</div></div>
+    <div class="right num"><div style="font-weight:800" class="${cls(r.conv)}">${swon(r.conv)}</div><div class="tiny faint">${won(r.ev)}</div></div></a>`;
+}
+function memberStrip(){
+  const ms = S.D.members.filter(m => !m.kicked);
+  if (!ms.length) return '';
+  return `<div class="muted small" style="margin:6px 2px">멤버 ${ms.length}명 · ${ms.map(m => esc(m.name)).join(', ')}</div>`;
+}
+
+/* =========================================================
+   내 계좌
+   ========================================================= */
+let joinTab = 'new';
+function viewMe(){
+  if (!S.me) {
+    return `<header class="top"><div><div class="brand">INVEST LEAGUE</div><h1>우리끼리<br>투자 리그</h1></div></header>
+    <p class="muted">실제 계좌에서 사고판 기록을 남기면 시세를 붙여 수익과 순위를 계산해요. 매주 운영자가 순위를 확정합니다.</p>
+    <div class="card">
+      <div class="seg"><button class="${joinTab === 'new' ? 'on' : ''}" data-act="joinTab" data-v="new">처음 참가</button><button class="${joinTab === 'login' ? 'on' : ''}" data-act="joinTab" data-v="login">로그인</button></div>
+      ${joinTab === 'new' ? `<label class="f"><div class="lab"><span>이름</span><span>순위에 보여요</span></div><input class="inp" id="jName" maxlength="12" placeholder="홍길동"></label>` : ''}
+      <label class="f"><div class="lab"><span>아이디</span><span>영문 소문자·숫자·밑줄 2~20자</span></div><input class="inp" id="jLogin" maxlength="20" autocapitalize="off" autocomplete="username" placeholder="gildong"></label>
+      <button class="btn primary block" style="margin-top:16px" data-act="${joinTab === 'new' ? 'join' : 'login'}">${joinTab === 'new' ? '참가하기' : '로그인'}</button>
+      <div class="muted small" style="margin-top:12px">비밀번호 없이 아이디만으로 들어와요. 한 번 들어오면 로그아웃할 때까지 이 기기에서 자동으로 로그인돼요.</div>
+    </div>`;
+  }
+  const a = active();
+  let h = head('내 계좌', `${a ? '시즌 ' + a.no + ' · ' : ''}${esc(S.me.name)} <span class="faint">@${esc(S.me.login)}</span>`, `<button class="btn ghost sm" data-act="logout">로그아웃</button>`);
+  if (!a) return h + `<div class="card empty">지금은 시즌 휴식기예요.<br><span class="small">새 시즌이 시작되면 여기서 참가할 수 있어요.</span></div>` + (lastSeason() ? `<a class="btn ghost block" href="#m/${S.me.id}/${lastSeason().no}" style="text-decoration:none;display:block;text-align:center">지난 시즌 내 기록 보기</a>` : '');
+  const en = entryOf(a.no, S.me.id);
+  if (!en) return h + viewEnter(a);
+  return h + portfolioBlock(S.me.id, a.no, true);
+}
+
+let enterState = { principal:1000000, starts:[] };
+function viewEnter(a){
+  const prevFin = S.D.confirms.filter(c => c.is_final && c.season < a.no).pop();
+  return `<div class="card"><h2>시즌 ${a.no} 참가</h2>
+    <div class="muted small" style="margin-top:4px">원금을 골라 주세요. 시즌 중에는 바꿀 수 없어요.</div>
+    <div class="choice">
+      <button class="${enterState.principal === 1000000 ? 'on' : ''}" data-act="principal" data-v="1000000"><b>100만원</b><span class="small muted">수익·손실 그대로</span></button>
+      <button class="${enterState.principal === 500000 ? 'on' : ''}" data-act="principal" data-v="500000"><b>50만원</b><span class="small muted">수익·손실 ×2로 환산</span></button>
+    </div></div>
+  <div class="card"><div class="between"><h2>시작 포지션</h2><span class="muted small">선택 · 이미 들고 있는 종목</span></div>
+    <div class="muted small" style="margin-top:6px">전부터 들고 있던 종목이 있으면 종목과 수량만 넣어요. 단가는 ${prevFin ? '지난 시즌 마지막 확정 가격(없으면 지금 시세)' : '지금 시세'}로 정해지고, 남은 원금은 현금이 돼요. 시작 포지션은 이번 주 거래 수에 들어가지 않아요.</div>
+    <div class="list" style="margin-top:8px">${enterState.starts.map((s, i) => `<div class="item"><div class="grow"><div class="name">${esc(s.name)} <span class="tag">${ASSET[s.asset]}</span></div><div class="small muted">${qtyFmt(s.qty)}${s.asset === 'gold' ? 'g' : '주'} × ${priceFmt(s.price, s.asset)}${s.asset === 'us' ? ' · 환율 ' + s.fx : ''}</div></div><button class="btn ghost sm" data-act="delStart" data-i="${i}">빼기</button></div>`).join('')}</div>
+    ${startsTotalNote()}
+    <button class="btn ghost block" style="margin-top:10px;border-style:dashed" data-act="addStart">+ 시작 포지션 추가</button>
+  </div>
+  <button class="btn primary block" data-act="enter">${enterState.starts.length ? '이 종목들로 참가' : '현금으로 참가'}</button>`;
+}
+function startsTotalNote(){
+  if (!enterState.starts.length) return '';
+  const tot = enterState.starts.reduce((s, x) => s + x.qty * E.unit(x), 0);
+  const cash = enterState.principal - tot;
+  return `<div class="${cash < 0 ? 'note red' : 'note'}">시작 평가금액 ${won(tot)} · 남는 현금 ${won(cash)}${cash < 0 ? ' (원금보다 많아요. 현금이 마이너스가 돼요)' : ''}</div>`;
+}
+
+function portfolioBlock(memberId, season, mine){
+  const en = entryOf(season, memberId); if (!en) return `<div class="card empty">시즌 ${season}에 참가하지 않았어요.</div>`;
+  const sea = S.D.seasons.find(s => s.no === season);
+  const fin = sea.ended_at ? finalOf(season) : null;
+  const prices = fin ? fin.prices : S.prices;
+  const tr = S.D.trades.filter(t => t.season === season && t.member === memberId);
+  const live = tr.filter(t => !t.deleted);
+  const v = E.value(E.book(live, en.principal), prices);
+  const st = fin ? (fin.results.find(r => r.member === memberId) || null) : (E.standings(S.D, season, S.prices).find(r => r.member === memberId) || null);
+  const ret = v.ev / en.principal - 1, conv = (v.ev - en.principal) * BASE / en.principal;
+  const canEdit = !fin && (mine || S.admin);
+  let h = `<div class="card hl">
+    <div class="between"><span class="muted small">평가금액 · 원금 ${won(en.principal)}${en.principal === 500000 ? ' (×2 환산)' : ''}</span>${st ? `<span class="pill">${st.rank}위</span>` : ''}</div>
+    <div class="num" style="font-size:28px;font-weight:800;margin:2px 0">${won(v.ev)}</div>
+    <div class="num ${cls(ret)}" style="font-weight:700">${pct(ret)} · 환산 ${swon(conv)}</div>
+    <div class="stats" style="margin-top:12px">
+      <div class="stat"><div class="k">현금</div><div class="v num ${v.cash < 0 ? 'up' : ''}">${won(v.cash)}</div></div>
+      <div class="stat"><div class="k">${fin ? '시즌 최종' : '이번 주'}</div><div class="v num ${cls(fin ? ret : (st ? st.periodRet : 0))}">${fin ? pct(ret) : st ? pct(st.periodRet) : '—'}</div></div>
+    </div>
+    ${v.cash < 0 ? `<div class="note red">현금 마이너스예요. 빠뜨린 매도나 시작 포지션이 없는지 확인해 주세요.</div>` : ''}
+  </div>`;
+  h += `<div class="card"><div class="between"><h2>보유 종목</h2><span class="muted small">${fin ? '시즌 종료 시세' : S.prices.t ? dt(S.prices.t) + ' 시세' : ''}</span></div>`;
+  if (!v.rows.length) h += `<div class="empty small">보유 종목이 없어요. 전부 현금이에요.</div>`;
+  else h += `<div class="list">${v.rows.map(r => `<div class="item"><div class="grow"><div class="name">${esc(r.name)} <span class="tag">${ASSET[r.asset]}</span>${r.missing ? '<span class="tag r">시세 없음</span>' : r.st === 'close' ? '<span class="tag">종가</span>' : r.st === 'ext' ? '<span class="tag b">시간외</span>' : ''}</div>
+      <div class="small muted num">${qtyFmt(r.qty)}${r.asset === 'gold' ? 'g' : r.asset === 'coin' ? '개' : '주'} · 평단 ${r.asset === 'us' ? priceFmt(r.avgUsd, 'us') : won(r.avg)} → ${r.asset === 'us' && r.usd ? priceFmt(r.usd, 'us') : won(r.price)}</div></div>
+      <div class="right num"><div style="font-weight:700">${won(r.val)}</div><div class="small ${cls(r.plr)}">${pct(r.plr)}</div></div></div>`).join('')}</div>`;
+  h += `</div>`;
+  h += `<div class="card"><div class="between"><h2>매매 기록</h2>${canEdit ? `<button class="btn primary sm" data-act="newTrade" data-m="${memberId}">+ 거래 입력</button>` : ''}</div>`;
+  const sorted = E.sortTrades(tr).reverse();
+  if (!sorted.length) h += `<div class="empty small">아직 기록이 없어요.${canEdit && mine ? '<br>실제로 사고팔 때마다 여기에 넣어 주세요.' : ''}</div>`;
+  else h += `<div class="list">${sorted.map(t => tradeRow(t, canEdit)).join('')}</div>`;
+  if (canEdit && S.admin && !mine) h += `<button class="btn ghost block" style="margin-top:10px" data-act="newTrade" data-m="${memberId}" data-start="1">+ 시작 포지션 대신 추가 (운영자)</button>`;
+  h += `</div>`;
+  return h;
+}
+function tradeRow(t, canEdit){
+  const side = t.side === 'buy' ? '<span class="up">매수</span>' : t.side === 'sell' ? '<span class="down">매도</span>' : '<span class="tag w">시작</span>';
+  const amt = t.qty * E.unit(t);
+  return `<div class="item"><div class="grow ${t.deleted ? 'del' : ''}"><div class="name">${side} ${esc(t.name)}</div>
+    <div class="small muted num">${qtyFmt(t.qty)} × ${priceFmt(t.price, t.asset)}${t.asset === 'us' ? ' × ' + (+t.fx).toLocaleString('ko-KR') : ''} = ${won(amt)}</div>
+    <div class="tiny faint">${dt(t.traded_at)}${t.edited ? ' · <a href="javascript:void 0" data-act="log" data-id="' + t.id + '">수정됨</a>' : ''}${t.deleted ? ' · 삭제됨' : ''}${t.by_admin ? ' · 운영자 입력' : ''}</div></div>
+    ${canEdit && !t.deleted ? `<div class="acts"><button class="btn ghost sm" data-act="editTrade" data-id="${t.id}">고치기</button><button class="btn ghost sm" data-act="delTrade" data-id="${t.id}">지우기</button></div>` : ''}</div>`;
+}
+
+/* =========================================================
+   멤버 · 동아리 포트폴리오
+   ========================================================= */
+function awardCounts(id){
+  const c = { first:0, last:0, most:0, least:0, visit:0, cash:0, sfirst:0, slast:0 };
+  for (const x of S.D.confirms) {
+    for (const k of Object.keys(AW)) if ((x.awards[k] || []).includes(id)) c[k]++;
+    if (x.is_final && x.results.length) {
+      if (x.results.some(r => r.member === id && r.rank === 1)) c.sfirst++;
+      const lr = Math.max(...x.results.map(r => r.rank));
+      if (lr > 1 && x.results.some(r => r.member === id && r.rank === lr)) c.slast++;
+    }
+  }
+  return c;
+}
+function viewMembers(){
+  const ms = S.D.members.filter(m => !m.kicked || S.admin);
+  const a = active() || lastSeason();
+  const st = a ? (a.ended_at ? (finalOf(a.no) || { results:[] }).results : E.standings(S.D, a.no, S.prices)) : [];
+  let h = head('멤버', `${S.D.members.filter(m => !m.kicked).length}명`);
+  h += `<div class="muted small" style="margin:-6px 0 12px">모든 멤버의 보유 종목·매매 기록·수정 이력은 누구나 볼 수 있어요.</div>`;
+  h += `<a class="btn block" href="#club" style="display:block;text-align:center;text-decoration:none;margin-bottom:14px">🧺 동아리 포트폴리오 보기</a>`;
+  h += `<div class="card"><div class="between small muted" style="margin-bottom:4px"><span>이름</span><span>${a ? '시즌 ' + a.no + ' 수익률' : ''}</span></div><div class="list">${ms.map(m => {
+    const r = st.find(x => x.member === m.id); const c = awardCounts(m.id);
+    return `<a class="item click" href="#m/${m.id}" style="text-decoration:none"><div class="grow"><div class="name">${esc(m.name)} <span class="faint small">@${esc(m.login)}</span>${m.kicked ? '<span class="tag r">강퇴</span>' : ''}</div>
+      <div class="tiny muted">${c.sfirst ? '🏆 시즌 우승 ' + c.sfirst + ' · ' : ''}⭐ ${c.first} · ☕ ${c.last}</div></div>
+      <div class="right num">${r ? `<b class="${cls(r.ret)}">${pct(r.ret)}</b>` : '<span class="faint small">미참가</span>'}</div></a>`;
+  }).join('') || '<div class="empty">아직 멤버가 없어요.</div>'}</div></div>`;
+  return h;
+}
+function viewMember(id, season){
+  const m = memberById(id); if (!m) return head('멤버') + `<div class="card empty">없는 멤버예요.</div>`;
+  const seasons = S.D.entries.filter(e => e.member === id).map(e => e.season).sort((a, b) => b - a);
+  const a = active();
+  const cur = season || (a && seasons.includes(a.no) ? a.no : seasons[0]);
+  const c = awardCounts(id);
+  let h = `<a href="#members" class="muted small" style="text-decoration:none">← 멤버</a>` + head(esc(m.name), `@${esc(m.login)}${m.kicked ? ' · 강퇴됨' : ''}`);
+  h += `<div class="card"><div class="stats" style="grid-template-columns:repeat(4,1fr)">
+    <div class="stat"><div class="k">주간 1등</div><div class="v">${c.first}</div></div><div class="stat"><div class="k">주간 꼴등</div><div class="v">${c.last}</div></div>
+    <div class="stat"><div class="k">시즌 1등</div><div class="v">${c.sfirst}</div></div><div class="stat"><div class="k">시즌 꼴등</div><div class="v">${c.slast}</div></div></div></div>`;
+  if (seasons.length > 1) h += `<div class="chips" style="margin-bottom:12px">${seasons.map(s => `<a class="chip ${s === cur ? 'on' : ''}" href="#m/${id}/${s}" style="text-decoration:none">시즌 ${s}</a>`).join('')}</div>`;
+  if (!cur) h += `<div class="card empty">아직 시즌에 참가한 적이 없어요.</div>`;
+  else h += portfolioBlock(id, cur, S.me && S.me.id === id);
+  if (S.admin) h += `<div class="card"><b>운영자</b><div class="muted small">강퇴하면 순위와 멤버 목록에서 빠지고 로그인할 수 없어요. 기록은 그대로 남아요.</div>
+    <button class="btn ${m.kicked ? '' : 'danger'} sm" style="margin-top:8px" data-act="kick" data-id="${id}" data-v="${m.kicked ? 0 : 1}">${m.kicked ? '강퇴 풀기' : '강퇴하기'}</button></div>`;
+  return h;
+}
+function viewClub(season){
+  const s = season || (active() || lastSeason() || {}).no;
+  const sea = S.D.seasons.find(x => x.no === s);
+  let h = `<a href="#members" class="muted small" style="text-decoration:none">← 멤버</a>` + head('동아리 포트폴리오', sea ? `시즌 ${s}${sea.ended_at ? ' (종료)' : ''}` : '');
+  if (!sea) return h + `<div class="card empty">아직 시즌이 없어요.</div>`;
+  const fin = sea.ended_at ? finalOf(s) : null; const prices = fin ? fin.prices : S.prices;
+  const ens = S.D.entries.filter(e => e.season === s && !(memberById(e.member) || {}).kicked);
+  h += `<div class="muted small" style="margin:-6px 0 12px">모두 100만원을 넣었다고 보고 각자의 비율을 평균했어요. 참가 ${ens.length}명</div>`;
+  if (!ens.length) return h + `<div class="card empty">아직 시즌에 참가한 멤버가 없어요.</div>`;
+  const w = {}, cls5 = { 현금:0, 국내:0, 미국:0, 코인:0, 금현물:0 }, contrib = {};
+  for (const en of ens) {
+    const tr = S.D.trades.filter(t => t.season === s && t.member === en.member && !t.deleted);
+    const b = E.book(tr, en.principal); const v = E.value(b, prices); const ev = v.ev;
+    if (ev <= 0) continue;
+    cls5['현금'] += Math.max(0, v.cash) / ev;
+    for (const r of v.rows) { const f = Math.max(0, r.val) / ev; cls5[ASSET[r.asset]] += f; w[r.key] = w[r.key] || { name:r.name, asset:r.asset, f:0 }; w[r.key].f += f; }
+    for (const p of Object.values(b.pos)) {
+      const live = E.px(prices, p.key, p.asset); const price = live == null ? p.avg : live;
+      const pl = p.qty * price + p.sell - p.buy;
+      contrib[p.key] = contrib[p.key] || { name:p.name, asset:p.asset, v:0 }; contrib[p.key].v += pl * BASE / en.principal;
+    }
+  }
+  const n = ens.length;
+  const total = Object.values(cls5).reduce((a, b) => a + b, 0) || 1;
+  h += `<div class="card"><h2>어디에 투자했나</h2><div style="margin-top:8px">${Object.entries(cls5).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).map(([k, f]) => `<div style="margin:8px 0"><div class="between small"><span>${k}</span><span class="num">${(f / total * 100).toFixed(1)}% · ${won(f / n * BASE)}</span></div><div class="bar"><i style="width:${(f / total * 100).toFixed(1)}%"></i></div></div>`).join('')}</div></div>`;
+  const top = Object.values(w).sort((a, b) => b.f - a.f).slice(0, 12);
+  if (top.length) h += `<div class="card"><h2>많이 담은 종목</h2><table class="t" style="margin-top:6px"><tr><th>종목</th><th>비중</th><th>100만원 중</th></tr>${top.map(x => `<tr><td>${esc(x.name)} <span class="tag">${ASSET[x.asset]}</span></td><td class="num">${(x.f / n * 100).toFixed(1)}%</td><td class="num">${won(x.f / n * BASE)}</td></tr>`).join('')}</table></div>`;
+  const cs = Object.values(contrib).filter(x => Math.abs(x.v) >= 1).sort((a, b) => b.v - a.v);
+  if (cs.length) h += `<div class="card"><h2>수익을 올린 종목 · 내린 종목</h2><div class="muted tiny">1인당 평균 환산 수익금 (판 것 포함)</div><table class="t" style="margin-top:6px">${cs.slice(0, 6).concat(cs.length > 12 ? cs.slice(-6) : cs.slice(6)).map(x => `<tr><td>${esc(x.name)}</td><td class="num ${cls(x.v)}">${swon(x.v / n)}</td></tr>`).join('')}</table></div>`;
+  return h;
+}
+
+/* =========================================================
+   명예의 전당
+   ========================================================= */
+function viewHall(){
+  let h = head('명예의 전당', '역대 기록');
+  const nm = id => esc((memberById(id) || {}).name || '?');
+  const weekly = [];
+  for (const c of S.D.confirms) for (const r of c.results) if (r.traded) weekly.push({ ...r, season:c.season, round:c.round });
+  const seasonR = [];
+  for (const c of S.D.confirms.filter(x => x.is_final)) for (const r of c.results) seasonR.push({ ...r, season:c.season });
+  const best = (arr, f, big) => arr.length ? arr.reduce((a, b) => (big ? f(b) > f(a) : f(b) < f(a)) ? b : a) : null;
+  const wb = best(weekly, r => r.periodRet, true), ww = best(weekly, r => r.periodRet, false);
+  const sb = best(seasonR, r => r.ret, true), sw = best(seasonR, r => r.ret, false);
+  const cell = (k, r, f, sub) => `<div class="stat"><div class="k">${k}</div>${r ? `<div class="v num ${cls(f(r))}">${pct(f(r))}</div><div class="tiny muted">${esc(r.name)} · ${sub(r)}</div>` : '<div class="v faint">—</div>'}</div>`;
+  h += `<div class="card"><div class="between"><h2>역대 기록</h2><span class="muted small">주간 · 시즌</span></div><div class="stats" style="margin-top:10px">
+    ${cell('주간 최고', wb, r => r.periodRet, r => `시즌 ${r.season} ${r.round}회차`)}${cell('주간 최저', ww, r => r.periodRet, r => `시즌 ${r.season} ${r.round}회차`)}
+    ${cell('시즌 최고', sb, r => r.ret, r => `시즌 ${r.season}`)}${cell('시즌 최저', sw, r => r.ret, r => `시즌 ${r.season}`)}</div>
+    <div class="tiny faint" style="margin-top:8px">주간 기록은 그 주에 거래한 사람만 대상이에요.</div></div>`;
+  const ms = S.D.members.filter(m => !m.kicked).map(m => ({ m, c:awardCounts(m.id) }));
+  const cols = [['sfirst','🏆','시즌 우승'],['slast','🫠','시즌 꼴등'],['first','⭐','주간 1등'],['last','☕','주간 꼴등'],['most','😵‍💫','최다거래'],['least','😌','최소거래'],['visit','😏','최다방문'],['cash','🥱','현금보유']];
+  h += `<div class="card"><details class="fold"><summary><h2>상 누적</h2></summary><div style="overflow:auto;margin-top:8px"><table class="t"><tr><th>멤버</th>${cols.map(c => `<th title="${c[2]}">${c[1]}</th>`).join('')}</tr>
+    ${ms.sort((a, b) => b.c.sfirst - a.c.sfirst || b.c.first - a.c.first).map(x => `<tr><td>${esc(x.m.name)}</td>${cols.map(c => `<td class="num ${x.c[c[0]] ? '' : 'faint'}">${x.c[c[0]]}</td>`).join('')}</tr>`).join('')}</table>
+    <div class="tiny muted" style="margin-top:6px">${cols.map(c => c[1] + ' ' + c[2]).join(' · ')}</div></div></details></div>`;
+  h += `<div class="card"><details class="fold"><summary><h2>회차별 수상</h2></summary><div class="list" style="margin-top:8px">${S.D.confirms.slice().reverse().map(c => `<div class="item"><div class="grow"><b>시즌 ${c.season} · ${c.round}회차</b>${c.is_final ? '<span class="tag w">시즌 종료</span>' : ''} <span class="muted small">${dt(c.confirmed_at)}</span>
+      <div class="small">${Object.keys(AW).filter(k => (c.awards[k] || []).length).map(k => `${AW[k][0]} ${AW[k][1]} ${(c.awards[k] || []).map(nm).join(', ')}`).join('<br>') || '<span class="faint">수상자 없음</span>'}</div></div></div>`).join('') || '<div class="empty small">아직 확정한 회차가 없어요.</div>'}</div></details></div>`;
+  const fins = S.D.confirms.filter(c => c.is_final).reverse();
+  h += `<div class="card"><div class="between"><h2>시즌 기록</h2><span class="muted small">1등 · 꼴등</span></div><div class="list" style="margin-top:6px">${fins.map(c => {
+    const rs = c.results; const f = rs.filter(r => r.rank === 1); const lr = rs.length ? Math.max(...rs.map(r => r.rank)) : 0; const l = lr > 1 ? rs.filter(r => r.rank === lr) : [];
+    return `<div class="item"><div class="grow"><b>시즌 ${c.season}</b> <a class="small muted" href="#club/${c.season}">포트폴리오 보기</a><div class="tiny faint">${dday(c.confirmed_at)} 종료 · ${rs.length}명</div></div>
+      <div class="right small">${f.map(r => `1등 <b>${esc(r.name)}</b> <span class="${cls(r.ret)}">${pct(r.ret)}</span>`).join('<br>')}${l.map(r => `<br>꼴등 <b>${esc(r.name)}</b> <span class="${cls(r.ret)}">${pct(r.ret)}</span>`).join('')}</div></div>`;
+  }).join('') || '<div class="empty small">아직 끝난 시즌이 없어요.</div>'}</div></div>`;
+  return h;
+}
+
+/* =========================================================
+   규칙
+   ========================================================= */
+function viewRules(){
+  return head('규칙') + `<div class="card rules">
+  <p class="muted" style="margin-top:0">실제 계좌로 사고판 내용을 각자 기록하면, 사이트가 시세를 붙여 수익과 순위를 계산해요. 함께 기록하며 즐기는 게 목적이라 회계처럼 정밀하게 따지기보다 모두에게 똑같은 간단한 규칙을 씁니다.</p>
+  <h3>대회 규칙</h3>
+  <ol>
+    <li><b>원금</b> — 시즌마다 50만원과 100만원 중에서 골라요.</li>
+    <li><b>투자 대상</b> — 국내 주식·ETF, 미국 주식·ETF, 코인, 금현물 모두 돼요.</li>
+    <li><b>주간 커피</b> — 운영자가 주간 확정을 누르는 순간(보통 월요일 오전 11시) 순위 꼴등이 1등에게 커피를 사요.</li>
+    <li><b>시즌 커피</b> — 시즌이 끝날 때 시즌 꼴등이 모두에게 커피를 사요.</li>
+    <li><b>전부 공개</b> — 모든 멤버의 보유 종목·매매 기록·수정 이력은 언제나 공개예요.</li>
+    <li><b>시즌 리셋</b> — 시즌마다 원금을 새로 맞추고 다시 시작해요.</li>
+    <li><b>×2 환산</b> — 50만원으로 참가하면 수익과 손실을 모두 2배로 환산해 순위를 매겨요.</li>
+  </ol>
+  <p class="small muted">커피 주고받기나 휴가 같은 예외는 사이트 밖에서 정해요. 수수료와 세금은 계산하지 않아요.</p>
+  <h3>쓰는 법</h3>
+  <ul>
+    <li><b>참가·로그인</b> — 처음이면 이름과 아이디로 참가해요. 다른 기기에서는 ‘로그인’ 탭에 아이디만 넣으면 돼요.</li>
+    <li><b>시즌 참가</b> — 내 계좌에서 원금을 고르고, 이미 들고 있는 종목은 ‘시작 포지션’으로 종목과 수량을 넣어요. 시작 포지션 수량은 나중에 고칠 수 있지만 단가는 시즌 시작 기준으로 고정이에요.</li>
+    <li><b>거래 입력</b> — 실제로 사고팔 때마다 내 계좌 → ‘+ 거래 입력’. 자산(국내·미국·코인) → 종목 검색 → 매수/매도 → 수량 → 체결가 → 체결 일시 순서예요. 미국 주식은 달러 가격만 넣으면 그 시각 환율이 자동으로 들어가요(직접 고칠 수도 있어요). 금현물은 국내에서 ‘금’을 검색하고 수량은 g, 체결가는 1g 가격으로 넣어요.</li>
+    <li><b>고치기·지우기</b> — 내 거래는 언제든 고치거나 지울 수 있고, 운영자도 멤버 화면에서 대신 고쳐 줄 수 있어요. 바뀐 내용은 ‘수정됨’·‘삭제됨’으로 남아 모두 볼 수 있어요.</li>
+    <li><b>동아리 포트폴리오</b> — 멤버 탭 맨 위. 모두 100만원씩 넣었다고 치고 비율을 평균해서, 우리가 어디에 투자했고 어떤 종목이 벌고 잃었는지 보여 줘요.</li>
+  </ul>
+  <h3>점수 계산</h3>
+  <div class="formula">현금 = 원금 − 산 금액 합계 + 판 금액 합계<br>평가금액 = 현금 + 보유 수량 × 지금 가격<br>수익률 = 평가금액 ÷ 원금 − 1<br>환산 수익금 = (평가금액 − 원금) × (100만 ÷ 원금)</div>
+  <p class="small">예) 원금 50만원으로 230,500원짜리 주식 2주를 사면 현금 39,000원. 지금 가격이 240,000원이면 평가금액 519,000원, 수익률 +3.8%, 환산 수익금 +19,000원 × 2 = <b>+38,000원</b>. 결국 수익률이 높은 사람이 이겨요.</p>
+  <ul class="small">
+    <li>미국 주식은 ‘달러 체결가 × 체결 시각 환율’로 산 금액을 정하고, 평가할 때는 지금 환율을 써요. 환율 변동도 수익에 들어가요.</li>
+    <li>평균단가는 이동평균(팔아도 그대로)이고 보기용이에요. 순위는 평가금액만으로 정해요.</li>
+    <li>현금보다 많이 사거나 가진 것보다 많이 팔아도 저장은 되지만, 경고와 함께 ‘현금 마이너스’가 표시돼요.</li>
+    <li>미국 소수점 주식과 코인은 소수 8자리까지 넣을 수 있어요.</li>
+  </ul>
+  <h3>시세 기준</h3>
+  <ul class="small">
+    <li><b>국내 주식·ETF</b> — 정규장(09:00~15:30)엔 현재가, 그 밖엔 넥스트레이드 시간외 가격, 모두 닫혔으면 마지막 가격 (네이버 증권)</li>
+    <li><b>미국 주식·ETF</b> — 정규장엔 현재가, 그 밖엔 프리·애프터마켓 가격, 모두 닫혔으면 마지막 가격 (네이버 증권)</li>
+    <li><b>금현물</b> — KRX 금시장 1g 가격. 장중엔 현재가, 아니면 마지막 가격</li>
+    <li><b>코인</b> — 업비트 원화 마켓 현재가 (주말에도 움직여요)</li>
+    <li><b>환율</b> — 원/달러 현재 환율</li>
+  </ul>
+  <p class="small muted">시세는 3분마다 새로 받아서 모두 같은 가격으로 순위를 봐요. 순위 화면의 ‘시세 기준’ 시각이 그 시점이에요. 시세를 못 받은 종목은 산 가격으로 계산하고 ‘시세 없음’으로 표시해요.</p>
+  <h3>주간 확정</h3>
+  <ul class="small">
+    <li>운영자가 순위 화면에서 ‘지금 확정’을 누른 순간의 시세·평가금액·순위가 n회차 결과로 저장돼요. 보통 월요일 오전 11시에 눌러요.</li>
+    <li>기간은 직전 확정(시즌 첫 주는 시즌 시작)부터 이번 확정까지예요.</li>
+    <li>기간 시작 평가 = 직전 확정 전에 체결된 거래를 직전 확정 때 가격으로 평가한 값</li>
+    <li>확정 순위는 그 순간의 순위 그대로예요. 동점이면 공동 순위(1, 2, 2, 4). 거래를 안 했다고 자동 꼴찌가 되지는 않아요.</li>
+    <li>확정된 결과는 나중에 거래를 고쳐도 바뀌지 않아요. 지난 거래를 고치면 이번 주 출발점만 고친 내용으로 다시 계산해요.</li>
+  </ul>
+  <h3>시즌</h3>
+  <ul class="small">
+    <li>운영자가 시즌을 시작하고 끝내요. 보통 매달 첫 월요일에 ‘시즌 종료’ 후 바로 다음 시즌을 시작해요.</li>
+    <li>시즌 종료는 그 순간의 마지막 주간 확정을 함께 저장하고, 그 평가금액으로 시즌 순위를 매겨요.</li>
+    <li>새 시즌의 시작 포지션 단가는 지난 시즌 마지막 확정 가격이에요(그 가격이 없으면 넣는 순간 시세).</li>
+    <li>시즌 사이 휴식기에는 거래를 넣을 수 없고, 순위 화면에 지난 시즌 최종 순위가 보여요.</li>
+  </ul>
+  <h3>명예의 전당 상</h3>
+  <ul class="small">
+    <li>⭐ 주간 1등 · ☕ 주간 꼴등 — 확정할 때마다 (공동이면 모두, 시즌 종료 확정 포함)</li>
+    <li>😵‍💫 최다거래 · 😌 최소거래 — 그 기간 매수·매도 건수가 가장 많은·적은 사람 (시작 포지션 제외)</li>
+    <li>😏 최다방문 — 그 기간 사이트를 가장 많이 연 사람 (1분 안에 다시 연 건 1번). 횟수는 공개하지 않아요</li>
+    <li>🥱 현금보유 1등 — 확정 순간 평가금액 중 현금 비율이 가장 높은 사람</li>
+    <li>🏆 시즌 우승 · 🫠 시즌 꼴등 — 끝난 시즌의 최종 1위·최하위</li>
+  </ul>
+  <p class="small muted">상은 확정할 때 함께 저장되고 바뀌지 않아요. 동점이면 모두 받고, 모두 같은 값이면 그 상은 없어요.</p>
+  <h3>자주 묻는 질문</h3>
+  <ul class="small">
+    <li><b>거래를 며칠 뒤에 넣어도 되나요?</b> 네. 체결 일시만 실제대로 넣으면 돼요. 다만 이미 확정된 지난 회차 결과는 바뀌지 않아요.</li>
+    <li><b>주말에도 순위가 바뀌나요?</b> 코인과 환율이 움직이면 바뀌어요.</li>
+    <li><b>액면분할이 됐어요.</b> 운영자에게 말하면 수량과 단가를 고쳐 줘요.</li>
+    <li><b>강퇴되면 기록은요?</b> 순위와 멤버 목록에서 빠지지만 기록은 남아요.</li>
+    <li><b>시작 포지션을 빠뜨렸어요.</b> 운영자가 멤버 화면에서 대신 넣어 줄 수 있어요.</li>
+    <li><b>다른 사람이 제 아이디로 들어올 수 있나요?</b> 비밀번호가 없어서 아이디를 알면 들어올 수 있어요. 대신 모든 수정이 기록으로 남아요.</li>
+    <li><b>확정을 월요일에 못 누르면요?</b> 누른 순간이 기준이라 조금 늦어도 괜찮아요.</li>
+  </ul>
+  </div>
+  <div class="card">${S.admin ? `<div class="between"><div><b>운영자 모드</b><div class="muted small">순위 화면에서 확정·시즌 관리, 멤버 화면에서 대신 고치기를 할 수 있어요.</div></div><button class="btn ghost sm" data-act="adminOut">나가기</button></div>`
+    : `<div class="between"><div><b>운영자</b><div class="muted small">테니스 리그와 같은 운영자 비밀번호를 써요.</div></div><button class="btn ghost sm" data-act="adminIn">운영자 로그인</button></div>`}</div>
+  <div class="muted tiny" style="text-align:center;margin:10px 0">시세 출처: 네이버 증권 · 업비트 · Yahoo Finance. 투자 권유가 아닌 기록용 놀이 사이트예요.<br><a href="/">테니스</a> · <a href="/fit/">운동·식단</a> · <a href="/hangul/">놀이터</a> · <a href="/invest/">머니 전략실</a></div>`;
+}
+
+/* =========================================================
+   거래 입력 시트
+   ========================================================= */
+let TF = null; // trade form state
+function openTrade(opts){
+  // opts: {member, trade?, start?, forEnter?}
+  const t = opts.trade;
+  TF = { member:opts.member, id:t ? t.id : null, start:!!(opts.start || (t && t.side === 'start')), forEnter:!!opts.forEnter,
+    asset:t ? t.asset : 'kr', pick:t ? { asset:t.asset, code:t.code, name:t.name } : null, side:t ? (t.side === 'start' ? 'buy' : t.side) : 'buy',
+    qty:t ? String(t.qty) : '', price:t ? String(t.price) : '', fx:t && t.fx ? String(t.fx) : '', at:t ? localInput(new Date(t.traded_at)) : localInput(new Date()),
+    results:[], q:'', fxSrc:'', busy:false, qtyOnly: !!(t && t.side === 'start' && !S.admin) };
+  drawTrade();
+  if (TF.asset === 'us' && !TF.fx) loadFx();
+}
+function closeSheet(){ const s = $('.sheet-bg'); if (s) s.remove(); TF = null; }
+function drawTrade(){
+  let bg = $('.sheet-bg');
+  if (!bg) { bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.addEventListener('click', e => { if (e.target === bg) closeSheet(); }); document.body.appendChild(bg); }
+  const f = TF; const unitLbl = f.asset === 'us' ? '달러' : '원';
+  const title = f.forEnter ? '시작 포지션 추가' : f.id ? (f.start ? '시작 포지션 고치기' : '거래 고치기') : f.start ? '시작 포지션 추가 (운영자)' : '거래 입력';
+  const amt = (+f.qty || 0) * (f.asset === 'us' ? (+f.price || 0) * (+f.fx || 0) : (+f.price || 0));
+  let h = `<div class="sheet"><div class="between"><h3>${title}</h3><button class="btn ghost sm" data-act="closeSheet">닫기</button></div>`;
+  if (f.qtyOnly) {
+    h += `<div class="chosen"><div><b>${esc(f.pick.name)}</b> <span class="tag">${ASSET[f.asset]}</span><div class="small muted">단가 ${priceFmt(f.price, f.asset)} (시즌 시작 기준 고정)</div></div></div>
+      <label class="f"><div class="lab"><span>수량</span></div><input class="inp num" id="tQty" inputmode="decimal" value="${esc(f.qty)}"></label>`;
+  } else {
+    h += `<div class="seg" style="margin-top:10px">${['kr','us','coin'].map(a => `<button class="${(f.asset === a || (a === 'kr' && f.asset === 'gold')) ? 'on' : ''}" data-act="tAsset" data-v="${a}">${a === 'kr' ? '국내·금' : ASSET[a]}</button>`).join('')}</div>`;
+    if (f.pick) h += `<div class="chosen"><div><b>${esc(f.pick.name)}</b> <span class="tag">${ASSET[f.pick.asset]}</span><div class="tiny muted">${esc(f.pick.code)}</div></div><button class="btn ghost sm" data-act="tUnpick">바꾸기</button></div>`;
+    else h += `<label class="f"><div class="lab"><span>종목 검색</span><span>${f.asset === 'kr' || f.asset === 'gold' ? '예: 삼성, 069500, 금' : f.asset === 'us' ? '예: 애플, TSLA, QQQ' : '예: 비트코인, ETH'}</span></div>
+      <input class="inp" id="tQ" value="${esc(f.q)}" placeholder="종목 이름이나 코드" autocomplete="off"></label><div id="tRes">${searchResults()}</div>`;
+    if (!f.start && !f.forEnter) h += `<div class="seg buy" style="margin-top:12px"><button class="b ${f.side === 'buy' ? 'on' : ''}" data-act="tSide" data-v="buy">매수</button><button class="s ${f.side === 'sell' ? 'on' : ''}" data-act="tSide" data-v="sell">매도</button></div>`;
+    h += `<label class="f"><div class="lab"><span>수량${f.asset === 'gold' ? ' (g)' : ''}</span><span>${f.asset === 'kr' ? '정수' : '소수 8자리까지'}</span></div><input class="inp num" id="tQty" inputmode="decimal" value="${esc(f.qty)}" placeholder="0"></label>`;
+    h += `<label class="f"><div class="lab"><span>${f.forEnter || f.start ? '시작 단가' : '체결가'} (${f.asset === 'gold' ? '1g당 원' : unitLbl})</span>${f.pick ? `<a href="javascript:void 0" data-act="tNowPrice">${f.forEnter ? '단가 다시 받기' : '지금 시세 넣기'}</a>` : ''}</div><input class="inp num" id="tPrice" inputmode="decimal" value="${esc(f.price)}" placeholder="0"></label>`;
+    if (!f.forEnter) h += `<label class="f"><div class="lab"><span>${f.start ? '기준 일시' : '체결 일시'} (한국시간)</span></div><input class="inp" type="datetime-local" id="tAt" value="${esc(f.at)}"></label>`;
+    if (f.asset === 'us') h += `<label class="f"><div class="lab"><span>환율 (원/달러)</span><span>${f.fxSrc === 'busy' ? '<span class="spin"></span>' : f.fxSrc ? '체결 시각 환율 자동' : ''}</span></div><input class="inp num" id="tFx" inputmode="decimal" value="${esc(f.fx)}" placeholder="예: 1340"></label>`;
+  }
+  h += `<div class="between small" style="margin-top:12px"><span class="muted">원화 금액</span><b class="num" id="tAmt">${won(amt)}</b></div>`;
+  h += tradeWarn();
+  h += `<button class="btn primary block" style="margin-top:14px" data-act="tSave" ${f.busy ? 'disabled' : ''}>${f.busy ? '저장 중…' : f.forEnter ? '추가' : '저장'}</button></div>`;
+  bg.innerHTML = h;
+  const q = $('#tQ'); if (q) { q.addEventListener('input', onSearch); if (!f.pick && !f.q) setTimeout(() => q.focus(), 50); }
+  ['tQty','tPrice','tFx','tAt'].forEach(id => { const el = $('#' + id); if (el) el.addEventListener('input', onTradeInput); });
+  const at = $('#tAt'); if (at) at.addEventListener('change', () => { if (TF.asset === 'us') loadFx(); });
+}
+function searchResults(){
+  const f = TF; if (!f || f.pick) return '';
+  if (f.searching) return `<div class="small muted" style="padding:8px 2px"><span class="spin"></span> 찾는 중…</div>`;
+  if (!f.q) return '';
+  if (!f.results.length) return `<div class="small muted" style="padding:8px 2px">검색 결과가 없어요.</div>`;
+  return `<div class="results">${f.results.map((r, i) => `<div data-act="tPick" data-i="${i}"><b>${esc(r.name)}</b> <span class="tiny muted">${esc(r.sub)}</span></div>`).join('')}</div>`;
+}
+let searchTimer = null;
+function onSearch(e){
+  TF.q = e.target.value; clearTimeout(searchTimer);
+  if (!TF.q.trim()) { TF.results = []; $('#tRes').innerHTML = ''; return; }
+  searchTimer = setTimeout(async () => {
+    const f = TF; if (!f) return; const q = f.q; f.searching = true; $('#tRes').innerHTML = searchResults();
+    try { const r = await fetch(`/api/stock?a=search&t=${f.asset === 'gold' ? 'kr' : f.asset}&q=${encodeURIComponent(q)}`); const j = await r.json(); if (TF !== f || f.q !== q) return; f.results = j.items || []; }
+    catch (err) { f.results = []; }
+    f.searching = false; if (TF === f && $('#tRes')) $('#tRes').innerHTML = searchResults();
+  }, 300);
+}
+function onTradeInput(){
+  const f = TF; if (!f) return;
+  const g = id => $('#' + id) ? $('#' + id).value : null;
+  if (g('tQty') != null) f.qty = g('tQty').replace(/,/g, '').trim();
+  if (g('tPrice') != null) f.price = g('tPrice').replace(/,/g, '').trim();
+  if (g('tFx') != null) f.fx = g('tFx').replace(/,/g, '').trim();
+  if (g('tAt') != null) f.at = g('tAt');
+  const amt = (+f.qty || 0) * (f.asset === 'us' ? (+f.price || 0) * (+f.fx || 0) : (+f.price || 0));
+  if ($('#tAmt')) $('#tAmt').textContent = won(amt);
+  const w = $('.sheet .twarn'); if (w) w.outerHTML = tradeWarn(); else { const a = $('#tAmt'); if (a) a.parentElement.insertAdjacentHTML('afterend', tradeWarn()); }
+}
+function tradeWarn(){
+  const f = TF; if (!f || f.forEnter || !f.pick) return '<div class="twarn"></div>';
+  const a = active(); if (!a) return '<div class="twarn"></div>';
+  const en = entryOf(a.no, f.member); if (!en) return '<div class="twarn"></div>';
+  const tr = S.D.trades.filter(t => t.season === a.no && t.member === f.member && !t.deleted && t.id !== f.id);
+  const mock = { asset:f.pick.asset, code:f.pick.code, name:f.pick.name, side:f.start ? 'start' : f.side, qty:+f.qty || 0, price:+f.price || 0, fx:+f.fx || 0, traded_at:fromLocal(f.at) || new Date().toISOString(), created_at:new Date().toISOString() };
+  const b = E.book(tr.concat(mock.qty > 0 ? [mock] : []), en.principal);
+  const p = b.pos[E.key(mock)];
+  const msgs = [];
+  if (b.cash < 0) msgs.push(`이 거래 뒤 현금이 ${won(b.cash)}이 돼요. 저장은 되지만 ‘현금 마이너스’로 표시돼요.`);
+  if (p && p.qty < 0) msgs.push(`가진 수량보다 많이 팔아요 (남는 수량 ${qtyFmt(p.qty)}).`);
+  return `<div class="twarn">${msgs.map(m => `<div class="note red">${m}</div>`).join('')}</div>`;
+}
+async function loadFx(){
+  const f = TF; if (!f || f.asset !== 'us') return;
+  f.fxSrc = 'busy'; drawTrade();
+  try { const r = await fetch('/api/stock?a=fx&at=' + encodeURIComponent(fromLocal(f.at) || new Date().toISOString())); const j = await r.json(); if (TF === f && j.fx) { f.fx = String(j.fx); f.fxSrc = j.src; } }
+  catch (e) { if (TF === f) f.fxSrc = ''; }
+  if (TF === f) { if (f.fxSrc === 'busy') f.fxSrc = ''; drawTrade(); }
+}
+async function nowPrice(){
+  const f = TF; if (!f || !f.pick) return;
+  const k = f.pick.asset + ':' + f.pick.code;
+  let p = null;
+  if (f.forEnter) { // 지난 시즌 마지막 확정 가격 우선
+    const a = active(); const prev = S.D.confirms.filter(c => c.is_final && a && c.season < a.no).pop();
+    const it = prev && prev.prices.items && prev.prices.items[k]; if (it && it.p > 0) { p = it.p; f.priceSrc = 'prev'; if (f.asset === 'us' && prev.prices.fx) f.fx = String(prev.prices.fx); }
+  }
+  if (p == null) {
+    try { const r = await fetch('/api/stock?a=quote&k=' + encodeURIComponent(k)); const j = await r.json(); const it = j.items[k]; if (it) { p = it.p; f.priceSrc = 'now'; } if (f.asset === 'us' && j.fx && (f.forEnter || !f.fx)) f.fx = String(j.fx); }
+    catch (e) {}
+  }
+  if (TF !== f) return;
+  if (p == null) { toast('시세를 가져오지 못했어요. 직접 넣어 주세요.'); return; }
+  f.price = String(p); drawTrade();
+}
+async function saveTrade(){
+  const f = TF; onTradeInput();
+  if (!f.pick) return toast('종목을 골라 주세요.');
+  if (!(+f.qty > 0)) return toast('수량을 넣어 주세요.');
+  if (!f.qtyOnly && !(+f.price > 0)) return toast(f.forEnter ? '단가를 넣어 주세요.' : '체결가를 넣어 주세요.');
+  if (f.asset === 'us' && !(+f.fx > 0)) return toast('환율을 넣어 주세요.');
+  if (f.forEnter) {
+    enterState.starts.push({ asset:f.pick.asset, code:f.pick.code, name:f.pick.name, qty:+f.qty, price:+f.price, fx:f.asset === 'us' ? +f.fx : null });
+    closeSheet(); render(); return;
+  }
+  const body = { asset:f.pick.asset, code:f.pick.code, name:f.pick.name, side:f.start ? 'start' : f.side, qty:f.qty, price:f.price, fx:f.asset === 'us' ? f.fx : '', traded_at:fromLocal(f.at) };
+  f.busy = true; drawTrade();
+  try {
+    const mine = S.me && S.me.id === f.member;
+    if (mine && !(S.admin && f.start)) await rpc('sl_trade_save', { p_login:S.me.login, p_id:f.id, p_t:body });
+    else await rpc('sl_admin_trade_save', { p_pw:S.admin, p_member:f.member, p_id:f.id, p_t:body });
+    closeSheet(); toast('저장했어요.'); await refresh(false);
+  } catch (e) { f.busy = false; drawTrade(); toast(e.message); }
+}
+
+/* =========================================================
+   버튼 동작
+   ========================================================= */
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act;
+  try {
+    if (act === 'joinTab') { joinTab = el.dataset.v; render(); }
+    else if (act === 'join' || act === 'login') {
+      const login = ($('#jLogin').value || '').trim().toLowerCase();
+      if (!/^[a-z0-9_]{2,20}$/.test(login)) return toast('아이디는 영문 소문자·숫자·밑줄 2~20자예요.');
+      let m;
+      if (act === 'join') { const name = ($('#jName').value || '').trim(); if (!name) return toast('이름을 넣어 주세요.'); m = await rpc('sl_join', { p_name:name, p_login:login }); }
+      else m = await rpc('sl_login', { p_login:login });
+      localStorage.setItem('sl_login', m.login); S.me = m; rpc('sl_visit', { p_login:m.login }).catch(() => {});
+      await refresh(false); toast(act === 'join' ? '환영해요!' : '다시 만나서 반가워요.');
+    }
+    else if (act === 'logout') { if (!confirm('로그아웃할까요? 기록은 그대로 남아요.')) return; localStorage.removeItem('sl_login'); S.me = null; render(); }
+    else if (act === 'principal') { enterState.principal = +el.dataset.v; render(); }
+    else if (act === 'addStart') openTrade({ member:S.me.id, forEnter:true });
+    else if (act === 'delStart') { enterState.starts.splice(+el.dataset.i, 1); render(); }
+    else if (act === 'enter') {
+      const a = active();
+      const msg = `시즌 ${a.no}에 원금 ${enterState.principal / 10000}만원으로 참가할까요?${enterState.starts.length ? `\n시작 포지션 ${enterState.starts.length}종목` : ''}\n원금은 시즌 중에 바꿀 수 없어요.`;
+      if (!confirm(msg)) return;
+      el.disabled = true;
+      await rpc('sl_enter', { p_login:S.me.login, p_principal:enterState.principal, p_starts:enterState.starts.map(s => ({ asset:s.asset, code:s.code, name:s.name, qty:String(s.qty), price:String(s.price), fx:s.fx ? String(s.fx) : '' })) });
+      enterState = { principal:1000000, starts:[] }; toast('참가했어요! 이제 거래를 넣어 보세요.'); await refresh(true);
+    }
+    else if (act === 'newTrade') openTrade({ member:el.dataset.m, start:!!el.dataset.start });
+    else if (act === 'editTrade') { const t = S.D.trades.find(x => x.id === el.dataset.id); openTrade({ member:t.member, trade:t }); }
+    else if (act === 'delTrade') {
+      const t = S.D.trades.find(x => x.id === el.dataset.id);
+      if (!confirm(`${t.name} ${t.side === 'buy' ? '매수' : t.side === 'sell' ? '매도' : '시작 포지션'} 기록을 지울까요?\n‘삭제됨’으로 남아 모두 볼 수 있어요.`)) return;
+      if (S.me && S.me.id === t.member) await rpc('sl_trade_delete', { p_login:S.me.login, p_id:t.id });
+      else await rpc('sl_admin_trade_delete', { p_pw:S.admin, p_member:t.member, p_id:t.id });
+      toast('지웠어요.'); await refresh(false);
+    }
+    else if (act === 'log') {
+      const { data } = await S.sb.from('sl_trade_log').select('*').eq('trade_id', el.dataset.id);
+      const rows = (data || []).sort((a, b) => a.id - b.id);
+      alert(rows.map(r => {
+        const d = r.action === 'edit' ? (r.data.after || r.data) : r.data; const b = r.data.before;
+        const desc = x => x ? `${x.side === 'buy' ? '매수' : x.side === 'sell' ? '매도' : '시작'} ${qtyFmt(x.qty)} × ${priceFmt(x.price, x.asset)} · ${dt(x.traded_at)}` : '';
+        return `${dt(r.at)} ${({ create:'입력', edit:'수정', delete:'삭제' })[r.action]}${r.by_admin ? '(운영자)' : ''}\n  ${r.action === 'edit' ? desc(b) + '\n  → ' + (d.qty && !d.side ? '수량 ' + qtyFmt(d.qty) : desc(d)) : desc(d)}`;
+      }).join('\n\n') || '기록이 없어요.');
+    }
+    else if (act === 'closeSheet') closeSheet();
+    else if (act === 'tAsset') { const v = el.dataset.v; if (TF.asset === v || (v === 'kr' && TF.asset === 'gold')) return; Object.assign(TF, { asset:v, pick:null, results:[], q:'', price:'', fx:'', fxSrc:'' }); drawTrade(); }
+    else if (act === 'tPick') { const r = TF.results[+el.dataset.i]; TF.pick = r; TF.asset = r.asset; TF.price = ''; drawTrade(); if (r.asset === 'us' && !TF.forEnter) loadFx(); nowPrice(); }
+    else if (act === 'tUnpick') { TF.pick = null; drawTrade(); }
+    else if (act === 'tSide') { onTradeInput(); TF.side = el.dataset.v; drawTrade(); }
+    else if (act === 'tNowPrice') { onTradeInput(); nowPrice(); }
+    else if (act === 'tSave') saveTrade();
+    else if (act === 'refresh') { el.disabled = true; await refresh(true); toast('새로 불러왔어요.'); }
+    else if (act === 'adminIn') {
+      const pw = prompt('운영자 비밀번호'); if (!pw) return;
+      await rpc('sl_admin_check', { p_pw:pw }); S.admin = pw; localStorage.setItem('sl_admin', pw); toast('운영자 모드예요.'); render();
+    }
+    else if (act === 'adminOut') { S.admin = null; localStorage.removeItem('sl_admin'); render(); }
+    else if (act === 'seasonStart') { if (!confirm('새 시즌을 시작할까요?')) return; const r = await rpc('sl_admin_season_start', { p_pw:S.admin }); toast(`시즌 ${r.season}을 시작했어요.`); await refresh(true); }
+    else if (act === 'confirm' || act === 'seasonEnd') {
+      const fin = act === 'seasonEnd';
+      const a = active();
+      if (!confirm(fin ? `시즌 ${a.no}을 끝낼까요?\n지금 시세로 마지막 회차를 확정하고 시즌 순위를 저장해요. 되돌릴 수 없어요.` : `지금 시세로 ${confirmsOf(a.no).length + 1}회차를 확정할까요?\n확정된 결과는 바뀌지 않아요.`)) return;
+      el.disabled = true; toast('최신 시세를 받는 중…');
+      await loadData(); await loadPrices(true);
+      if (!S.pricesOk) { el.disabled = false; return toast('시세를 가져오지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); }
+      const res = E.standings(S.D, a.no, S.prices);
+      const keep = new Set(S.D.trades.filter(t => t.season === a.no && !t.deleted).map(E.key));
+      const prices = { t:S.prices.t, fx:S.prices.fx, items:Object.fromEntries(Object.entries(S.prices.items).filter(([k]) => keep.has(k))) };
+      const results = res.map(r => ({ member:r.member, name:r.name, login:r.login, principal:r.principal, ev:r.ev, ret:r.ret, conv:r.conv, rank:r.rank, startEv:r.startEv, periodConv:r.periodConv, periodRet:r.periodRet, n:r.n, traded:r.traded, cashRatio:r.cashRatio }));
+      const r = await rpc('sl_admin_confirm', { p_pw:S.admin, p_season:a.no, p_final:fin, p_prices:prices, p_results:results, p_awards:E.awards(res) });
+      toast(fin ? `시즌 ${a.no}이 끝났어요.` : `${r.round}회차를 확정했어요.`); await refresh(false);
+      if (fin) location.hash = '#hall';
+    }
+    else if (act === 'kick') { const v = el.dataset.v === '1'; if (!confirm(v ? '이 멤버를 강퇴할까요?' : '강퇴를 풀까요?')) return; await rpc('sl_admin_kick', { p_pw:S.admin, p_member:el.dataset.id, p_val:v }); await refresh(false); }
+  } catch (err) {
+    el.disabled = false; toast(err.message || '문제가 생겼어요.');
+    if (/운영자 비밀번호/.test(err.message || '')) { S.admin = null; localStorage.removeItem('sl_admin'); render(); }
+  }
+});
+
+async function refresh(withPrices){
+  await loadData(); if (withPrices) await loadPrices(false); render();
+}
+async function boot(){
+  const cfg = window.LEAGUE_CONFIG || {};
+  if (!window.supabase || !cfg.SUPABASE_URL) { $('#app').innerHTML = '<div class="empty">사이트 설정을 불러오지 못했어요. 새로고침해 주세요.</div>'; return; }
+  S.sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth:{ persistSession:false } });
+  const login = localStorage.getItem('sl_login'); if (login) S.me = { login };
+  try { await loadData(); }
+  catch (e) { $('#app').innerHTML = `<div class="empty">기록을 불러오지 못했어요.<br><span class="small">${esc(e.message || '')}</span><br><button class="btn" style="margin-top:12px" onclick="location.reload()">다시 시도</button></div>`; return; }
+  $('#tabs').hidden = false;
+  if (!location.hash && !S.me) location.hash = '#me';
+  render();
+  if (S.me && S.me.id) rpc('sl_visit', { p_login:S.me.login }).catch(() => {});
+  await loadPrices(false); render();
+  setInterval(async () => { if (document.hidden || TF) return; await loadPrices(false); if (!TF) render(); }, 180000);
+}
+boot();
+</script>
+</body>
+</html>
