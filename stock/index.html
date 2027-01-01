@@ -495,11 +495,13 @@ function viewMembers(){
 }
 
 /* =========================================================
-   커피 추첨: 1등 커피는 꼴등이, 2등 커피는 3~6등 중 추첨
+   커피 추첨: 1등 커피는 꼴등이, 2등 커피는 3~6등 중 추첨 (꼴등 제외)
    ========================================================= */
 const BALLS = { 3:1, 4:2, 5:4, 6:5 };
 const BALLC = { 3:'#ffd24a', 4:'#63b3ff', 5:'#ff7b7b', 6:'#62d69a' };
-const ballsOf = res => res.flatMap(r => Array.from({ length:BALLS[r.rank] || 0 }, () => ({ member:r.member, name:r.name, rank:r.rank })));
+// 꼴등은 1등 커피를 사니까 추첨에서 빠져요
+const inDraw = (res, r) => !!BALLS[r.rank] && r.rank < Math.max(...res.map(x => x.rank));
+const ballsOf = res => res.filter(r => inDraw(res, r)).flatMap(r => Array.from({ length:BALLS[r.rank] }, () => ({ member:r.member, name:r.name, rank:r.rank })));
 const SAMPLE = [1,2,3,4,5,6].map(i => ({ member:'s' + i, name:i + '등', rank:i }));
 const coffeeOf = id => S.D.coffee.find(c => c.confirm_id == id);
 function coffeeCard(){
@@ -513,8 +515,8 @@ function coffeeCard(){
   let h = `<div class="card" id="coffee"><div class="between"><h2>☕ 커피 추첨</h2><span class="muted tiny">${from}</span></div>
     <div class="stats" style="margin-top:10px"><div class="stat"><div class="k">1등 커피</div><div class="v small">${names(1)}</div><div class="tiny muted">${lr > 1 ? `꼴등 ${names(lr)} 님이 사요` : '꼴등이 사요'}</div></div>
     <div class="stat"><div class="k">2등 커피</div><div class="v small">${names(2) || '—'}</div><div class="tiny muted">${done ? `<b style="color:var(--accent2)">${esc(memberById(done.member) ? nameOf(done.member) : done.name)}</b> 님이 사요` : '추첨으로 정해요'}</div></div></div>`;
-  if (n) h += `<table class="t" style="margin-top:10px"><tr><th>순위</th><th style="text-align:left">공</th><th>뽑힐 확률</th></tr>${res.filter(r => BALLS[r.rank]).map(r => `<tr><td>${r.name === r.rank + '등' ? '' : r.rank + '등 '}${esc(r.name)}</td><td class="balls" style="text-align:left">${`<i class="ball s" style="--c:${BALLC[r.rank]}"></i>`.repeat(BALLS[r.rank])}</td><td class="num">${BALLS[r.rank]}개 · ${(BALLS[r.rank] / n * 100).toFixed(1)}%</td></tr>`).join('')}</table>`;
-  if (!can) h += `<div class="note">${!names(2) ? '공동 1등이라 2등이 없어요. 이번에는 추첨하지 않아요.' : '3등 이하가 있어야 추첨할 수 있어요.'}</div>`;
+  if (n) h += `<table class="t" style="margin-top:10px"><tr><th>순위</th><th style="text-align:left">공</th><th>뽑힐 확률</th></tr>${res.filter(r => inDraw(res, r)).map(r => `<tr><td>${r.name === r.rank + '등' ? '' : r.rank + '등 '}${esc(r.name)}</td><td class="balls" style="text-align:left">${`<i class="ball s" style="--c:${BALLC[r.rank]}"></i>`.repeat(BALLS[r.rank])}</td><td class="num">${BALLS[r.rank]}개 · ${(BALLS[r.rank] / n * 100).toFixed(1)}%</td></tr>`).join('')}</table>`;
+  if (!can) h += `<div class="note">${!names(2) ? '공동 1등이라 2등이 없어요. 이번에는 추첨하지 않아요.' : '꼴등을 빼고 3등이 있어야 추첨할 수 있어요 (4명 이상).'}</div>`;
   h += `<div class="row" style="margin-top:12px">`;
   if (done) h += `<button class="btn" style="flex:1" data-act="coffeeReplay" data-id="${last.id}">추첨 다시 보기</button>`;
   else {
@@ -654,7 +656,7 @@ function viewRules(){
   <ol>
     <li><b>원금</b> — 시즌마다 50만원과 100만원 중에서 골라요.</li>
     <li><b>투자 대상</b> — 국내 주식·ETF, 미국 주식·ETF, 코인, 금현물 모두 돼요.</li>
-    <li><b>주간 커피</b> — 운영자가 주간 확정을 누르는 순간(보통 월요일 오전 11시) 순위로 정해요. <b>1등 커피는 꼴등</b>이 사고, <b>2등 커피는 3~6등 중 추첨</b>으로 뽑힌 사람이 사요. 공은 3등 1개, 4등 2개, 5등 4개, 6등 5개이고 멤버 탭 아래에서 추첨해요.</li>
+    <li><b>주간 커피</b> — 운영자가 주간 확정을 누르는 순간(보통 월요일 오전 11시) 순위로 정해요. <b>1등 커피는 꼴등</b>이 사고, <b>2등 커피는 3~6등 중 추첨</b>으로 뽑힌 사람이 사요. 공은 3등 1개, 4등 2개, 5등 4개, 6등 5개이고, 꼴등은 이미 1등 커피를 사니까 추첨에서 빠져요. 멤버 탭 아래에서 추첨해요.</li>
     <li><b>시즌 커피</b> — 시즌이 끝날 때 시즌 꼴등이 모두에게 커피를 사요.</li>
     <li><b>전부 공개</b> — 모든 멤버의 보유 종목·매매 기록·수정 이력은 언제나 공개예요.</li>
     <li><b>시즌 리셋</b> — 시즌마다 원금을 새로 맞추고 다시 시작해요.</li>

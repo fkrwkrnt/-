@@ -382,7 +382,7 @@ end $$;
 
 grant execute on function public.sl_admin_rename(text,uuid,text), public.sl_admin_delete_member(text,uuid) to anon, authenticated;
 
--- 커피 추첨: 2등 커피를 살 사람을 3~6등 중에서 뽑기 (공 1·2·4·5개). 회차마다 한 번만 뽑고 저장
+-- 커피 추첨: 2등 커피를 살 사람을 3~6등 중에서 뽑기 (공 1·2·4·5개, 꼴등 제외). 회차마다 한 번만 뽑고 저장
 create table if not exists public.sl_coffee(
   confirm_id bigint primary key references public.sl_confirms(id),
   balls jsonb not null,
@@ -412,9 +412,10 @@ begin
            order by (x->>'rank')::int, x->>'name', g)
     into b
     from jsonb_array_elements(res) x,
-      generate_series(1, case (x->>'rank')::int when 3 then 1 when 4 then 2 when 5 then 4 when 6 then 5 else 0 end) g;
+      generate_series(1, case (x->>'rank')::int when 3 then 1 when 4 then 2 when 5 then 4 when 6 then 5 else 0 end) g
+    where (x->>'rank')::int < (select max((y->>'rank')::int) from jsonb_array_elements(res) y);
   n := coalesce(jsonb_array_length(b), 0);
-  if n = 0 then return jsonb_build_object('error','3등 이하가 있어야 추첨할 수 있어요.'); end if;
+  if n = 0 then return jsonb_build_object('error','꼴등을 빼고 3등이 있어야 추첨할 수 있어요 (4명 이상).'); end if;
   k := floor(random() * n)::int; w := b->k;
   insert into sl_coffee(confirm_id, balls, pick, member, name)
     values (p_confirm, b, k, (w->>'member')::uuid, w->>'name') returning * into c;
