@@ -249,11 +249,18 @@ async function loadData(){
   const n = x => { x.qty = +x.qty; x.price = +x.price; x.fx = x.fx == null ? null : +x.fx; return iso(x, ['traded_at','created_at','updated_at']); };
   seasons.forEach(x => iso(x, ['started_at','ended_at'])); entries.forEach(x => iso(x, ['joined_at'])); confirms.forEach(x => iso(x, ['confirmed_at']));
   S.D = { members, seasons:seasons.sort((a, b) => a.no - b.no), entries, trades:trades.map(n), confirms:confirms.sort((a, b) => a.season - b.season || a.round - b.round) };
+  for (const c of S.D.confirms) for (const r of c.results) { const m = members.find(x => x.id === r.member); if (m) r.name = m.name; }
   if (S.me) { const m = members.find(x => x.login === S.me.login); if (!m || m.kicked) { S.me = null; localStorage.removeItem('sl_login'); } else S.me = m; }
 }
 const active = () => S.D.seasons.find(s => !s.ended_at) || null;
 const lastSeason = () => S.D.seasons[S.D.seasons.length - 1] || null;
 const memberById = id => S.D.members.find(m => m.id === id);
+// 삭제된 멤버는 확정 기록에 남은 이름으로 보여 줘요
+function nameOf(id){
+  const m = memberById(id); if (m) return m.name;
+  for (const c of S.D.confirms) { const r = c.results.find(x => x.member === id); if (r) return r.name; }
+  return '?';
+}
 const entryOf = (season, member) => S.D.entries.find(e => e.season === season && e.member === member);
 const confirmsOf = season => S.D.confirms.filter(c => c.season === season);
 const finalOf = season => S.D.confirms.find(c => c.season === season && c.is_final) || null;
@@ -328,7 +335,7 @@ function viewRank(){
   if (confs.length) {
     h += `<div class="card"><details class="fold"><summary><h2>지난 확정 결과</h2></summary><div class="list" style="margin-top:8px">${confs.slice().reverse().map(c => {
       const aw = c.awards || {};
-      const nm = ids => (ids || []).map(id => esc((memberById(id) || {}).name || '?')).join(', ');
+      const nm = ids => (ids || []).map(id => esc(nameOf(id))).join(', ');
       return `<div class="item"><div class="grow"><b>${c.round}회차</b> <span class="muted small">${dt(c.confirmed_at)}</span><div class="small">⭐ ${nm(aw.first) || '—'} · ☕ ${nm(aw.last) || '—'}</div></div></div>`;
     }).join('')}</div></details></div>`;
   }
@@ -455,6 +462,12 @@ function awardCounts(id){
   }
   return c;
 }
+function adminBtns(m){
+  return `<div class="row" style="padding:0 2px 12px;flex-wrap:wrap;gap:6px">
+    <button class="btn ghost sm" data-act="rename" data-id="${m.id}">이름 수정</button>
+    <button class="btn ghost sm" data-act="kick" data-id="${m.id}" data-v="${m.kicked ? 0 : 1}">${m.kicked ? '강퇴 풀기' : '강퇴'}</button>
+    <button class="btn danger sm" data-act="delMember" data-id="${m.id}">삭제</button></div>`;
+}
 function viewMembers(){
   const ms = S.D.members.filter(m => !m.kicked || S.admin);
   const a = active() || lastSeason();
@@ -464,9 +477,10 @@ function viewMembers(){
   h += `<a class="btn block" href="#club" style="display:block;text-align:center;text-decoration:none;margin-bottom:14px">🧺 동아리 포트폴리오 보기</a>`;
   h += `<div class="card"><div class="between small muted" style="margin-bottom:4px"><span>이름</span><span>${a ? '시즌 ' + a.no + ' 수익률' : ''}</span></div><div class="list">${ms.map(m => {
     const r = st.find(x => x.member === m.id); const c = awardCounts(m.id);
-    return `<a class="item click" href="#m/${m.id}" style="text-decoration:none"><div class="grow"><div class="name">${esc(m.name)} <span class="faint small">@${esc(m.login)}</span>${m.kicked ? '<span class="tag r">강퇴</span>' : ''}</div>
+    const row = `<a class="item click" href="#m/${m.id}" style="text-decoration:none"><div class="grow"><div class="name">${esc(m.name)} <span class="faint small">@${esc(m.login)}</span>${m.kicked ? '<span class="tag r">강퇴</span>' : ''}</div>
       <div class="tiny muted">${c.sfirst ? '🏆 시즌 우승 ' + c.sfirst + ' · ' : ''}⭐ ${c.first} · ☕ ${c.last}</div></div>
       <div class="right num">${r ? `<b class="${cls(r.ret)}">${pct(r.ret)}</b>` : '<span class="faint small">미참가</span>'}</div></a>`;
+    return S.admin ? `<div style="border-top:1px solid var(--line)">${row}${adminBtns(m)}</div>` : row;
   }).join('') || '<div class="empty">아직 멤버가 없어요.</div>'}</div></div>`;
   return h;
 }
@@ -483,8 +497,7 @@ function viewMember(id, season){
   if (seasons.length > 1) h += `<div class="chips" style="margin-bottom:12px">${seasons.map(s => `<a class="chip ${s === cur ? 'on' : ''}" href="#m/${id}/${s}" style="text-decoration:none">시즌 ${s}</a>`).join('')}</div>`;
   if (!cur) h += `<div class="card empty">아직 시즌에 참가한 적이 없어요.</div>`;
   else h += portfolioBlock(id, cur, S.me && S.me.id === id);
-  if (S.admin) h += `<div class="card"><b>운영자</b><div class="muted small">강퇴하면 순위와 멤버 목록에서 빠지고 로그인할 수 없어요. 기록은 그대로 남아요.</div>
-    <button class="btn ${m.kicked ? '' : 'danger'} sm" style="margin-top:8px" data-act="kick" data-id="${id}" data-v="${m.kicked ? 0 : 1}">${m.kicked ? '강퇴 풀기' : '강퇴하기'}</button></div>`;
+  if (S.admin) h += `<div class="card"><b>운영자</b><div class="muted small" style="margin-bottom:10px"><b>강퇴</b>는 목록과 순위에서만 빼고 기록은 남겨요(되돌릴 수 있음). <b>삭제</b>는 멤버와 매매 기록을 모두 지워요(되돌릴 수 없음).</div>${adminBtns(m)}</div>`;
   return h;
 }
 function viewClub(season){
@@ -524,7 +537,7 @@ function viewClub(season){
    ========================================================= */
 function viewHall(){
   let h = head('명예의 전당', '역대 기록');
-  const nm = id => esc((memberById(id) || {}).name || '?');
+  const nm = id => esc(nameOf(id));
   const weekly = [];
   for (const c of S.D.confirms) for (const r of c.results) if (r.traded) weekly.push({ ...r, season:c.season, round:c.round });
   const seasonR = [];
@@ -639,6 +652,20 @@ function viewRules(){
 /* =========================================================
    거래 입력 시트
    ========================================================= */
+function ask(o){
+  return new Promise(done => {
+    const bg = document.createElement('div'); bg.className = 'sheet-bg ask-bg'; bg.style.zIndex = 60;
+    bg.innerHTML = `<form class="sheet"><h3>${esc(o.title)}</h3>${o.note ? `<div class="muted small" style="white-space:pre-line">${esc(o.note)}</div>` : ''}
+      ${o.input ? `<label class="f"><input class="inp" id="askV" type="${o.input}" ${o.max ? `maxlength="${o.max}"` : ''} autocomplete="${o.input === 'password' ? 'current-password' : 'off'}" aria-label="${esc(o.title)}"></label>` : ''}
+      <div class="row" style="margin-top:16px"><button type="button" class="btn ghost" style="flex:1" id="askNo">취소</button><button type="submit" class="btn ${o.danger ? 'danger' : 'primary'}" style="flex:1" id="askOk">${esc(o.ok || '확인')}</button></div></form>`;
+    document.body.appendChild(bg);
+    const inp = bg.querySelector('#askV'); if (inp) { inp.value = o.value || ''; inp.focus(); }
+    const end = v => { bg.remove(); done(v); };
+    bg.querySelector('#askNo').onclick = () => end(null);
+    bg.addEventListener('click', e => { if (e.target === bg) end(null); });
+    bg.querySelector('form').onsubmit = e => { e.preventDefault(); end(inp ? inp.value : true); };
+  });
+}
 let TF = null; // trade form state
 function openTrade(opts){
   // opts: {member, trade?, start?, forEnter?}
@@ -821,7 +848,7 @@ document.addEventListener('click', async e => {
     else if (act === 'tSave') saveTrade();
     else if (act === 'refresh') { el.disabled = true; await refresh(true); toast('새로 불러왔어요.'); }
     else if (act === 'adminIn') {
-      const pw = prompt('운영자 비밀번호'); if (!pw) return;
+      const pw = await ask({ title:'운영자 로그인', note:'운영자 비밀번호를 넣어 주세요.', input:'password', ok:'로그인' }); if (!pw) return;
       await rpc('sl_admin_check', { p_pw:pw }); S.admin = pw; localStorage.setItem('sl_admin', pw); toast('운영자 모드예요.'); render();
     }
     else if (act === 'adminOut') { S.admin = null; localStorage.removeItem('sl_admin'); render(); }
@@ -840,6 +867,21 @@ document.addEventListener('click', async e => {
       const r = await rpc('sl_admin_confirm', { p_pw:S.admin, p_season:a.no, p_final:fin, p_prices:prices, p_results:results, p_awards:E.awards(res) });
       toast(fin ? `시즌 ${a.no}이 끝났어요.` : `${r.round}회차를 확정했어요.`); await refresh(false);
       if (fin) location.hash = '#hall';
+    }
+    else if (act === 'rename') {
+      const m = memberById(el.dataset.id);
+      const v = await ask({ title:'이름 수정', note:`@${m.login} · 1~12자`, input:'text', value:m.name, max:12, ok:'저장' });
+      if (v == null || v.trim() === m.name) return;
+      if (!v.trim()) return toast('이름을 넣어 주세요.');
+      await rpc('sl_admin_rename', { p_pw:S.admin, p_member:m.id, p_name:v.trim() }); toast('이름을 바꿨어요.'); await refresh(false);
+    }
+    else if (act === 'delMember') {
+      const m = memberById(el.dataset.id); const n = S.D.trades.filter(t => t.member === m.id).length;
+      const ok = await ask({ title:`${m.name} 님을 삭제할까요?`, note:`@${m.login} 계정과 시즌 참가, 매매 기록 ${n}건이 모두 지워져요.\n되돌릴 수 없어요. 이미 확정된 회차 결과는 그대로 남아요.`, ok:'삭제', danger:true });
+      if (!ok) return;
+      await rpc('sl_admin_delete_member', { p_pw:S.admin, p_member:m.id }); toast('삭제했어요.');
+      if (route()[0] === 'm') location.hash = '#members';
+      await refresh(false);
     }
     else if (act === 'kick') { const v = el.dataset.v === '1'; if (!confirm(v ? '이 멤버를 강퇴할까요?' : '강퇴를 풀까요?')) return; await rpc('sl_admin_kick', { p_pw:S.admin, p_member:el.dataset.id, p_val:v }); await refresh(false); }
   } catch (err) {

@@ -353,3 +353,31 @@ grant execute on function public.sl_join(text,text), public.sl_login(text), publ
   public.sl_admin_trade_delete(text,uuid,uuid), public.sl_admin_kick(text,uuid,boolean),
   public.sl_admin_season_start(text), public.sl_admin_confirm(text,int,boolean,jsonb,jsonb,jsonb)
   to anon, authenticated;
+
+-- 운영자: 멤버 이름 수정 / 멤버와 그 기록 모두 삭제 (이미 확정된 회차 결과는 그대로 남음)
+create or replace function public.sl_admin_rename(p_pw text, p_member uuid, p_name text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare e jsonb; n text := btrim(coalesce(p_name,''));
+begin
+  e := _admin(p_pw); if e is not null then return e; end if;
+  if char_length(n) < 1 or char_length(n) > 12 then return jsonb_build_object('error','이름은 1~12자로 넣어 주세요.'); end if;
+  update sl_members set name = n where id = p_member;
+  if not found then return jsonb_build_object('error','없는 멤버예요.'); end if;
+  return jsonb_build_object('ok', true, 'name', n);
+end $$;
+
+create or replace function public.sl_admin_delete_member(p_pw text, p_member uuid) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare e jsonb; t int;
+begin
+  e := _admin(p_pw); if e is not null then return e; end if;
+  if not exists (select 1 from sl_members where id = p_member) then return jsonb_build_object('error','이미 삭제된 멤버예요.'); end if;
+  delete from sl_trade_log where member = p_member;
+  delete from sl_visits where member = p_member;
+  delete from sl_trades where member = p_member; get diagnostics t = row_count;
+  delete from sl_entries where member = p_member;
+  delete from sl_members where id = p_member;
+  return jsonb_build_object('ok', true, 'trades', t);
+end $$;
+
+grant execute on function public.sl_admin_rename(text,uuid,text), public.sl_admin_delete_member(text,uuid) to anon, authenticated;
