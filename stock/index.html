@@ -102,6 +102,14 @@ table.t th{color:var(--sub);font-weight:600;border-top:0}
 .chip.on{border-color:var(--accent);color:var(--accent)}
 .del{opacity:.5;text-decoration:line-through}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px}
+table.t td.balls{white-space:normal}
+.ball{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-weight:800;color:#14181d;background:radial-gradient(circle at 32% 28%,#fff 0 10%,var(--c) 42%)}
+.ball.s{width:16px;height:16px;margin:1px}
+.globe{position:relative;width:260px;height:260px;margin:14px auto 0;border-radius:50%;border:3px solid #46505e;background:radial-gradient(circle at 35% 25%,#2c3541,#12171d 75%);overflow:hidden}
+.globe .ball{position:absolute;left:0;top:0;width:42px;height:42px;font-size:12px;will-change:transform}
+.won{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+.won .ball{width:84px;height:84px;font-size:20px;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:translateY(-70px) scale(.3);opacity:0}}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
 </head>
@@ -225,7 +233,7 @@ function fromLocal(v){ return v ? new Date(v + ':00+09:00').toISOString() : null
 
 const S = {
   sb:null, me:null, admin:localStorage.getItem('sl_admin') || null,
-  D:{ members:[], seasons:[], entries:[], trades:[], confirms:[] },
+  D:{ members:[], seasons:[], entries:[], trades:[], confirms:[], coffee:[] },
   prices:{ t:null, fx:null, items:{} }, pricesOk:false, logs:{}
 };
 async function rpc(fn, args){
@@ -245,10 +253,11 @@ async function fetchAll(table){
 }
 async function loadData(){
   const [members, seasons, entries, trades, confirms] = await Promise.all(['sl_members','sl_seasons','sl_entries','sl_trades','sl_confirms'].map(fetchAll));
+  let coffee = []; try { coffee = await fetchAll('sl_coffee'); } catch (e) { /* 추첨 기록이 없어도 나머지는 보여요 */ }
   const iso = (o, ks) => { for (const k of ks) if (o[k]) o[k] = new Date(o[k]).toISOString(); return o; };
   const n = x => { x.qty = +x.qty; x.price = +x.price; x.fx = x.fx == null ? null : +x.fx; return iso(x, ['traded_at','created_at','updated_at']); };
   seasons.forEach(x => iso(x, ['started_at','ended_at'])); entries.forEach(x => iso(x, ['joined_at'])); confirms.forEach(x => iso(x, ['confirmed_at']));
-  S.D = { members, seasons:seasons.sort((a, b) => a.no - b.no), entries, trades:trades.map(n), confirms:confirms.sort((a, b) => a.season - b.season || a.round - b.round) };
+  S.D = { members, seasons:seasons.sort((a, b) => a.no - b.no), entries, trades:trades.map(n), confirms:confirms.sort((a, b) => a.season - b.season || a.round - b.round), coffee };
   for (const c of S.D.confirms) for (const r of c.results) { const m = members.find(x => x.id === r.member); if (m) r.name = m.name; }
   if (S.me) { const m = members.find(x => x.login === S.me.login); if (!m || m.kicked) { S.me = null; localStorage.removeItem('sl_login'); } else S.me = m; }
 }
@@ -482,7 +491,76 @@ function viewMembers(){
       <div class="right num">${r ? `<b class="${cls(r.ret)}">${pct(r.ret)}</b>` : '<span class="faint small">미참가</span>'}</div></a>`;
     return S.admin ? `<div style="border-top:1px solid var(--line)">${row}${adminBtns(m)}</div>` : row;
   }).join('') || '<div class="empty">아직 멤버가 없어요.</div>'}</div></div>`;
-  return h;
+  return h + coffeeCard();
+}
+
+/* =========================================================
+   커피 추첨: 1등 커피는 꼴등이, 2등 커피는 3~6등 중 추첨
+   ========================================================= */
+const BALLS = { 3:1, 4:2, 5:4, 6:5 };
+const BALLC = { 3:'#ffd24a', 4:'#63b3ff', 5:'#ff7b7b', 6:'#62d69a' };
+const ballsOf = res => res.flatMap(r => Array.from({ length:BALLS[r.rank] || 0 }, () => ({ member:r.member, name:r.name, rank:r.rank })));
+const SAMPLE = [1,2,3,4,5,6].map(i => ({ member:'s' + i, name:i + '등', rank:i }));
+const coffeeOf = id => S.D.coffee.find(c => c.confirm_id == id);
+function coffeeCard(){
+  const last = S.D.confirms[S.D.confirms.length - 1], a = active();
+  const live = a ? E.standings(S.D, a.no, S.prices) : [];
+  const res = last ? last.results : live.length ? live : SAMPLE;
+  const from = last ? `시즌 ${last.season} · ${last.round}회차 확정 순위` : live.length ? '지금 순위로 미리보기 (확정되면 추첨해요)' : '예시 (시즌이 시작되면 이름이 나와요)';
+  const names = k => res.filter(r => r.rank === k).map(r => esc(r.name)).join(', ');
+  const lr = res.length ? Math.max(...res.map(r => r.rank)) : 0;
+  const balls = ballsOf(res), n = balls.length, done = last && coffeeOf(last.id), can = n > 0 && !!names(2);
+  let h = `<div class="card" id="coffee"><div class="between"><h2>☕ 커피 추첨</h2><span class="muted tiny">${from}</span></div>
+    <div class="stats" style="margin-top:10px"><div class="stat"><div class="k">1등 커피</div><div class="v small">${names(1)}</div><div class="tiny muted">${lr > 1 ? `꼴등 ${names(lr)} 님이 사요` : '꼴등이 사요'}</div></div>
+    <div class="stat"><div class="k">2등 커피</div><div class="v small">${names(2) || '—'}</div><div class="tiny muted">${done ? `<b style="color:var(--accent2)">${esc(memberById(done.member) ? nameOf(done.member) : done.name)}</b> 님이 사요` : '추첨으로 정해요'}</div></div></div>`;
+  if (n) h += `<table class="t" style="margin-top:10px"><tr><th>순위</th><th style="text-align:left">공</th><th>뽑힐 확률</th></tr>${res.filter(r => BALLS[r.rank]).map(r => `<tr><td>${r.name === r.rank + '등' ? '' : r.rank + '등 '}${esc(r.name)}</td><td class="balls" style="text-align:left">${`<i class="ball s" style="--c:${BALLC[r.rank]}"></i>`.repeat(BALLS[r.rank])}</td><td class="num">${BALLS[r.rank]}개 · ${(BALLS[r.rank] / n * 100).toFixed(1)}%</td></tr>`).join('')}</table>`;
+  if (!can) h += `<div class="note">${!names(2) ? '공동 1등이라 2등이 없어요. 이번에는 추첨하지 않아요.' : '3등 이하가 있어야 추첨할 수 있어요.'}</div>`;
+  h += `<div class="row" style="margin-top:12px">`;
+  if (done) h += `<button class="btn" style="flex:1" data-act="coffeeReplay" data-id="${last.id}">추첨 다시 보기</button>`;
+  else {
+    if (can) h += `<button class="btn ghost" style="flex:1" data-act="coffeeTry">연습 추첨</button>`;
+    if (last && can && S.admin) h += `<button class="btn primary" style="flex:1" data-act="coffeeDraw" data-id="${last.id}">추첨하기</button>`;
+  }
+  h += `</div>`;
+  if (!done && can) h += `<div class="muted tiny" style="margin-top:8px">연습 추첨은 저장되지 않아요. 진짜 추첨은 주간 확정 뒤 운영자가 회차마다 한 번만 할 수 있어요.</div>`;
+  const old = S.D.confirms.slice(0, -1).reverse();
+  if (old.length) h += `<details class="fold" style="margin-top:14px"><summary><b class="small">지난 추첨</b></summary><div class="list" style="margin-top:6px">${old.map(c => { const x = coffeeOf(c.id);
+    return `<div class="item"><div class="grow small">시즌 ${c.season} · ${c.round}회차<div class="muted">${x ? `${esc(memberById(x.member) ? nameOf(x.member) : x.name)} 님이 2등 커피 당첨` : '추첨 안 함'}</div></div>${x ? `<button class="btn ghost sm" data-act="coffeeReplay" data-id="${c.id}">다시 보기</button>` : S.admin && ballsOf(c.results).length && c.results.some(r => r.rank === 2) ? `<button class="btn ghost sm" data-act="coffeeDraw" data-id="${c.id}">추첨</button>` : ''}</div>`; }).join('')}</div></details>`;
+  return h + `</div>`;
+}
+// 공이 섞이다가 하나가 나오는 화면. 결과(pick)는 미리 정해져 있어요
+function showDraw(balls, pick, title, practice){
+  const short = n => esc([...n].slice(-2).join(''));
+  const bg = document.createElement('div'); bg.className = 'sheet-bg ask-bg'; bg.style.zIndex = 60;
+  bg.innerHTML = `<div class="sheet"><h3>${esc(title)}</h3><div class="muted small">2등에게 커피를 살 사람은?</div>
+    <div class="globe">${balls.map(b => `<span class="ball" style="--c:${BALLC[b.rank]}">${short(b.name)}</span>`).join('')}</div>
+    <div class="won" aria-live="polite"><span class="muted">공을 섞는 중…</span></div>
+    <button class="btn block" data-x>닫기</button></div>`;
+  document.body.appendChild(bg);
+  let alive = true; const close = () => { alive = false; bg.remove(); };
+  bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-x]')) close(); });
+  const els = [...bg.querySelectorAll('.globe .ball')], R = 127 - 21;
+  const P = els.map(() => { const t = Math.random() * 6.28, d = Math.random() * 80; return { x:Math.cos(t) * d, y:Math.sin(t) * d, vx:(Math.random() - .5) * 700, vy:(Math.random() - .5) * 700 }; });
+  const put = () => P.forEach((p, i) => { els[i].style.transform = `translate(${p.x + 106}px,${p.y + 106}px)`; });
+  const finish = () => {
+    if (!alive) return; const b = balls[pick]; els[pick].style.visibility = 'hidden';
+    bg.querySelector('.won').innerHTML = `<span class="ball" style="--c:${BALLC[b.rank]}">${short(b.name)}</span><div><b style="font-size:19px">${esc(b.name)}</b> 당첨! ☕<div class="muted small">${practice ? '연습이라 저장되지 않아요.' : '2등에게 커피를 사 주세요.'}</div></div>`;
+  };
+  put();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+  const t0 = performance.now(); let prev = t0;
+  requestAnimationFrame(function step(t){
+    if (!alive) return; const dt = Math.min(.03, Math.max(0, (t - prev) / 1000)); prev = t;
+    for (const p of P) {
+      p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      const d = Math.hypot(p.x, p.y);
+      if (d > R) { const nx = p.x / d, ny = p.y / d, v = p.vx * nx + p.vy * ny; p.x = nx * R; p.y = ny * R;
+        if (v > 0) { p.vx -= 2 * v * nx; p.vy -= 2 * v * ny; }
+        if (ny > .3) { p.vy = -420 - Math.random() * 380; p.vx += (Math.random() - .5) * 500; } }
+      p.vx = Math.max(-800, Math.min(800, p.vx));
+    }
+    put(); if (t - t0 < 3500) requestAnimationFrame(step); else finish();
+  });
 }
 function viewMember(id, season){
   const m = memberById(id); if (!m) return head('멤버') + `<div class="card empty">없는 멤버예요.</div>`;
@@ -576,7 +654,7 @@ function viewRules(){
   <ol>
     <li><b>원금</b> — 시즌마다 50만원과 100만원 중에서 골라요.</li>
     <li><b>투자 대상</b> — 국내 주식·ETF, 미국 주식·ETF, 코인, 금현물 모두 돼요.</li>
-    <li><b>주간 커피</b> — 운영자가 주간 확정을 누르는 순간(보통 월요일 오전 11시) 순위 꼴등이 1등에게 커피를 사요.</li>
+    <li><b>주간 커피</b> — 운영자가 주간 확정을 누르는 순간(보통 월요일 오전 11시) 순위로 정해요. <b>1등 커피는 꼴등</b>이 사고, <b>2등 커피는 3~6등 중 추첨</b>으로 뽑힌 사람이 사요. 공은 3등 1개, 4등 2개, 5등 4개, 6등 5개이고 멤버 탭 아래에서 추첨해요.</li>
     <li><b>시즌 커피</b> — 시즌이 끝날 때 시즌 꼴등이 모두에게 커피를 사요.</li>
     <li><b>전부 공개</b> — 모든 멤버의 보유 종목·매매 기록·수정 이력은 언제나 공개예요.</li>
     <li><b>시즌 리셋</b> — 시즌마다 원금을 새로 맞추고 다시 시작해요.</li>
@@ -867,6 +945,21 @@ document.addEventListener('click', async e => {
       const r = await rpc('sl_admin_confirm', { p_pw:S.admin, p_season:a.no, p_final:fin, p_prices:prices, p_results:results, p_awards:E.awards(res) });
       toast(fin ? `시즌 ${a.no}이 끝났어요.` : `${r.round}회차를 확정했어요.`); await refresh(false);
       if (fin) location.hash = '#hall';
+    }
+    else if (act === 'coffeeTry') {
+      const last = S.D.confirms[S.D.confirms.length - 1], a = active(); const live = a ? E.standings(S.D, a.no, S.prices) : [];
+      const balls = ballsOf(last ? last.results : live.length ? live : SAMPLE);
+      showDraw(balls, Math.floor(Math.random() * balls.length), '연습 추첨', true);
+    }
+    else if (act === 'coffeeReplay' || act === 'coffeeDraw') {
+      const c = S.D.confirms.find(x => x.id == el.dataset.id); let d = coffeeOf(c.id);
+      const title = `시즌 ${c.season} · ${c.round}회차 커피 추첨`;
+      if (act === 'coffeeDraw') {
+        if (!await ask({ title, note:'한 번 뽑으면 바꿀 수 없어요. 추첨할까요?', ok:'추첨하기' })) return;
+        d = await rpc('sl_admin_coffee', { p_pw:S.admin, p_confirm:+c.id });
+        refresh(false).catch(() => {});
+      }
+      showDraw(d.balls.map(b => ({ ...b, name:memberById(b.member) ? nameOf(b.member) : b.name })), d.pick, title, false);
     }
     else if (act === 'rename') {
       const m = memberById(el.dataset.id);

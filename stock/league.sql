@@ -381,3 +381,43 @@ begin
 end $$;
 
 grant execute on function public.sl_admin_rename(text,uuid,text), public.sl_admin_delete_member(text,uuid) to anon, authenticated;
+
+-- 커피 추첨: 2등 커피를 살 사람을 3~6등 중에서 뽑기 (공 1·2·4·5개). 회차마다 한 번만 뽑고 저장
+create table if not exists public.sl_coffee(
+  confirm_id bigint primary key references public.sl_confirms(id),
+  balls jsonb not null,
+  pick int not null,
+  member uuid not null,
+  name text not null,
+  drawn_at timestamptz not null default now()
+);
+alter table public.sl_coffee enable row level security;
+drop policy if exists sl_coffee_r on public.sl_coffee;
+create policy sl_coffee_r on public.sl_coffee for select using (true);
+grant select on public.sl_coffee to anon, authenticated;
+
+create or replace function public.sl_admin_coffee(p_pw text, p_confirm bigint) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare e jsonb; res jsonb; b jsonb; n int; k int; w jsonb; c sl_coffee;
+begin
+  e := _admin(p_pw); if e is not null then return e; end if;
+  select results into res from sl_confirms where id = p_confirm for update;
+  if res is null then return jsonb_build_object('error','확정된 회차를 찾을 수 없어요.'); end if;
+  select * into c from sl_coffee where confirm_id = p_confirm;
+  if c.confirm_id is not null then return to_jsonb(c); end if;
+  if not exists (select 1 from jsonb_array_elements(res) x where (x->>'rank')::int = 2) then
+    return jsonb_build_object('error','공동 1등이라 2등이 없어요. 이번 회차는 추첨하지 않아요.');
+  end if;
+  select jsonb_agg(jsonb_build_object('member', x->>'member', 'name', x->>'name', 'rank', (x->>'rank')::int)
+           order by (x->>'rank')::int, x->>'name', g)
+    into b
+    from jsonb_array_elements(res) x,
+      generate_series(1, case (x->>'rank')::int when 3 then 1 when 4 then 2 when 5 then 4 when 6 then 5 else 0 end) g;
+  n := coalesce(jsonb_array_length(b), 0);
+  if n = 0 then return jsonb_build_object('error','3등 이하가 있어야 추첨할 수 있어요.'); end if;
+  k := floor(random() * n)::int; w := b->k;
+  insert into sl_coffee(confirm_id, balls, pick, member, name)
+    values (p_confirm, b, k, (w->>'member')::uuid, w->>'name') returning * into c;
+  return to_jsonb(c);
+end $$;
+grant execute on function public.sl_admin_coffee(text,bigint) to anon, authenticated;
