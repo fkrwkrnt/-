@@ -19,6 +19,7 @@ body{min-height:100vh}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 input,select{font:inherit;color:var(--text)}
 .num{font-family:"Space Grotesk","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
+:root{--ss-w:760px}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px 120px}
 
 /* header */
@@ -32,7 +33,7 @@ h1{font-size:28px;font-weight:900;margin-top:6px;letter-spacing:-.02em}
 .me-chip b{color:var(--ball)}
 
 /* tabs */
-nav.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:16px;position:sticky;top:8px;z-index:5}
+nav.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:16px;position:sticky;top:48px;z-index:5}
 nav.tabs button{flex:1;padding:10px 6px;border-radius:9px;font-size:14px;font-weight:700;color:var(--muted)}
 nav.tabs button.on{background:var(--ball);color:var(--ball-ink)}
 .badge{display:inline-block;min-width:18px;padding:1px 6px;margin-left:4px;border-radius:999px;font-size:11px;background:var(--pending);color:#2a1a00}
@@ -1510,5 +1511,6 @@ $('#fab').onclick = () => S.sport==='running' ? openRunForm() : openMatchForm();
   render();
 })();
 </script>
+<script src="/sites.js" defer></script>
 </body>
 </html>
