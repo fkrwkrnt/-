@@ -136,6 +136,51 @@ async function fxAt(at) {
   return { fx: await fxNow(), src: 'now' };
 }
 
+// ---- 시장: 지수 카드와 시가총액 지도 (네이버 증권) ----
+const fnum = v => { const n = Number(String(v ?? '').replace(/,/g, '')); return String(v ?? '') !== '' && isFinite(n) ? n : null; };
+const IDX = [['KOSPI', '코스피', 'domestic'], ['KOSDAQ', '코스닥', 'domestic'], ['.NDX', '나스닥 100'], ['.INX', 'S&P 500'], ['.VIX', 'VIX'], ['.SOX', '필라델피아 반도체'], ['.DJI', '다우존스']];
+const clock = s => Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(8, 10), +s.slice(10, 12));
+async function indexes() {
+  const a = await Promise.all(IDX.map(async ([code, n, kind]) => {
+    try {
+      const d = await getJSON(`https://api.stock.naver.com/chart/${kind || 'foreign'}/index/${code}?periodType=day`);
+      const ps = (d.priceInfos || []).filter(x => fnum(x.currentPrice)); const prev = fnum(d.lastClosePrice);
+      if (!ps.length || !prev) return null;
+      const p = ps[ps.length - 1].currentPrice, o = clock(d.openTime), len = Math.max(1, clock(d.closeTime) - o), step = Math.max(1, Math.ceil(ps.length / 60));
+      const pts = ps.filter((x, i) => i % step === 0 || i === ps.length - 1).map(x => [Math.round(Math.min(1, Math.max(0, (clock(x.localDateTime) - o) / len)) * 1000) / 1000, x.currentPrice]);
+      return { code, n, kr: !!kind, p, prev, r: (p / prev - 1) * 100, st: d.marketStatus === 'OPEN' ? 'open' : 'close', day: d.tradeBaseAt, pts, url: `https://m.stock.naver.com/${kind ? 'domestic' : 'worldstock'}/index/${code}` };
+    } catch (e) { return null; }
+  }));
+  const items = a.filter(Boolean); if (!items.length) throw new Error('no index');
+  return { t: new Date().toISOString(), items };
+}
+// 미국 업종은 네이버 업종 코드 앞 6자리로 묶어요
+const USG = { 571010: '반도체', 571060: 'IT하드웨어', 571020: 'IT하드웨어', 572010: '소프트웨어', 572030: '온라인서비스', 551010: '은행', 551020: '증권·투자', 562010: '제약', 561010: '의료기기', 561020: '의료기기', 501020: '석유·가스', 501030: '석유·가스', 591010: '전력', 531010: '자동차', 534020: '유통', 543010: '유통', 534030: '유통', 574010: '통신', 521010: '항공우주·방위', 541010: '식음료', 541020: '식음료', 533010: '여행·외식' };
+const row = (x, g) => ({ n: x.stockName, c: x.itemCode || x.symbolCode, p: fnum(x.closePrice), r: fnum(x.fluctuationsRatio), v: fnum(x.marketValue), g: g || null, url: x.endUrl || '' });
+const okRow = x => x.p && x.r != null && x.v;
+async function market(nation, ind) {
+  const t = new Date().toISOString(), byCap = (a, b) => b.v - a.v;
+  if (nation === 'us') {
+    const js = await Promise.all(['NASDAQ', 'NYSE'].map(e => getJSON(`https://api.stock.naver.com/stock/exchange/${e}/marketValue?page=1&pageSize=60`)));
+    const src = js.flatMap(j => j.stocks || []);
+    const list = src.map(x => row(x, USG[((x.industryCodeType || {}).code || '').slice(0, 6)])).filter(okRow).sort(byCap);
+    const g = {}; for (const x of list) if (x.g) (g[x.g] = g[x.g] || []).push(x);
+    const inds = Object.entries(g).filter(e => e[1].length > 1).map(([k, a]) => { const w = a.reduce((s, x) => s + x.v, 0); return { k, n: k, w, r: a.reduce((s, x) => s + x.r * x.v, 0) / w }; }).sort((a, b) => b.w - a.w).map(({ k, n, r }) => ({ k, n, r }));
+    return { t, st: src.some(x => x.marketStatus === 'OPEN') ? 'open' : 'close', at: (src[0] || {}).localTradedAt, list, inds };
+  }
+  if (ind) {
+    const u = p => `https://m.stock.naver.com/api/stocks/industry/${ind}?page=${p}&pageSize=100`;
+    const j = await getJSON(u(1)); let s = j.stocks || [];
+    if (j.totalCount > 100) s = s.concat((await getJSON(u(2))).stocks || []);
+    return { t, list: s.map(x => row(x)).filter(okRow).sort(byCap).slice(0, 40) };
+  }
+  const [a, b, c] = await Promise.all([getJSON('https://m.stock.naver.com/api/stocks/marketValue/KOSPI?page=1&pageSize=50'), getJSON('https://m.stock.naver.com/api/stocks/marketValue/KOSDAQ?page=1&pageSize=10'), getJSON('https://m.stock.naver.com/api/stocks/industry?page=1&pageSize=100').catch(() => ({ groups: [] }))]);
+  const src = [...(a.stocks || []), ...(b.stocks || [])].filter(x => x.stockEndType === 'stock');
+  const inds = KRG.map(([no, n]) => { const x = (c.groups || []).find(y => y.no === no); return x && { k: String(no), n, r: fnum(x.changeRate) }; }).filter(x => x && x.r != null);
+  return { t, st: src.some(x => x.marketStatus === 'OPEN') ? 'open' : 'close', at: (src[0] || {}).localTradedAt, list: src.map(x => row(x)).filter(okRow).sort(byCap), inds };
+}
+const KRG = [[278, '반도체'], [273, '자동차'], [283, '2차전지·전기제품'], [301, '은행'], [261, '제약'], [286, '바이오'], [291, '조선'], [284, '방산·우주'], [306, '전기장비'], [287, '소프트웨어'], [300, '인터넷'], [321, '증권'], [272, '화학'], [304, '철강'], [279, '건설'], [263, '게임'], [266, '화장품'], [285, '엔터']];
+
 async function handler(req, res) {
   const url = new URL(req.url, 'http://x');
   const a = url.searchParams.get('a') || 'prices';
@@ -156,6 +201,12 @@ async function handler(req, res) {
       const keys = (url.searchParams.get('k') || '').split(',').filter(Boolean).slice(0, 20);
       return send(200, await quotes(keys), 'public, max-age=0, s-maxage=60');
     }
+    if (a === 'index') return send(200, await indexes(), 'public, max-age=0, s-maxage=180, stale-while-revalidate=60');
+    if (a === 'market') {
+      const n = url.searchParams.get('n') === 'us' ? 'us' : 'kr', ind = url.searchParams.get('ind');
+      if (ind && !KRG.some(x => String(x[0]) === ind)) return send(400, { error: 'unknown industry' });
+      return send(200, await market(n, n === 'kr' ? ind : null), 'public, max-age=0, s-maxage=180, stale-while-revalidate=60');
+    }
     if (a === 'search') return send(200, { items: await search(url.searchParams.get('q'), url.searchParams.get('t')) }, 'public, max-age=300, s-maxage=3600');
     if (a === 'fx') {
       const at = url.searchParams.get('at') || new Date().toISOString();
@@ -169,4 +220,4 @@ async function handler(req, res) {
   }
 }
 module.exports = handler;
-module.exports.quotes = quotes; module.exports.search = search; module.exports.fxAt = fxAt;
+module.exports.quotes = quotes; module.exports.search = search; module.exports.fxAt = fxAt; module.exports.indexes = indexes; module.exports.market = market;
