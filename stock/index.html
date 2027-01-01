@@ -109,6 +109,8 @@ table.t td.balls{white-space:normal}
 .globe .ball{position:absolute;left:0;top:0;width:42px;height:42px;font-size:12px;will-change:transform}
 .won{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
 .won .ball{width:84px;height:84px;font-size:20px;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.won .many{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.won .many .ball{width:46px;height:46px;font-size:14px}
 @keyframes pop{from{transform:translateY(-70px) scale(.3);opacity:0}}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
@@ -530,26 +532,34 @@ function coffeeCard(){
     return `<div class="item"><div class="grow small">시즌 ${c.season} · ${c.round}회차<div class="muted">${x ? `${esc(memberById(x.member) ? nameOf(x.member) : x.name)} 님이 2등 커피 당첨` : '추첨 안 함'}</div></div>${x ? `<button class="btn ghost sm" data-act="coffeeReplay" data-id="${c.id}">다시 보기</button>` : S.admin && ballsOf(c.results).length && c.results.some(r => r.rank === 2) ? `<button class="btn ghost sm" data-act="coffeeDraw" data-id="${c.id}">추첨</button>` : ''}</div>`; }).join('')}</div></details>`;
   return h + `</div>`;
 }
-// 공이 섞이다가 하나가 나오는 화면. 결과(pick)는 미리 정해져 있어요
-function showDraw(balls, pick, title, practice){
-  const short = n => esc([...n].slice(-2).join(''));
+// 공이 섞이다가 나오는 화면. 나올 공(picks)은 미리 정해져 있어요. balls: [{name, c}]
+function showDraw(balls, picks, o){
+  const short = n => esc([...String(n)].slice(-2).join(''));
+  const size = balls.length > 30 ? 30 : balls.length > 18 ? 36 : 42, one = picks.length === 1;
   const bg = document.createElement('div'); bg.className = 'sheet-bg ask-bg'; bg.style.zIndex = 60;
-  bg.innerHTML = `<div class="sheet"><h3>${esc(title)}</h3><div class="muted small">2등에게 커피를 살 사람은?</div>
-    <div class="globe">${balls.map(b => `<span class="ball" style="--c:${BALLC[b.rank]}">${short(b.name)}</span>`).join('')}</div>
+  bg.innerHTML = `<div class="sheet"><h3>${esc(o.title)}</h3><div class="muted small">${esc(o.sub || '')}</div>
+    <div class="globe">${balls.map(b => `<span class="ball" style="--c:${b.c};width:${size}px;height:${size}px${size < 40 ? ';font-size:11px' : ''}">${short(b.name)}</span>`).join('')}</div>
     <div class="won" aria-live="polite"><span class="muted">공을 섞는 중…</span></div>
     <button class="btn block" data-x>닫기</button></div>`;
   document.body.appendChild(bg);
   let alive = true; const close = () => { alive = false; bg.remove(); };
   bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-x]')) close(); });
-  const els = [...bg.querySelectorAll('.globe .ball')], R = 127 - 21;
+  const els = [...bg.querySelectorAll('.globe .ball')], won = bg.querySelector('.won'), R = 127 - size / 2, mid = 127 - size / 2;
   const P = els.map(() => { const t = Math.random() * 6.28, d = Math.random() * 80; return { x:Math.cos(t) * d, y:Math.sin(t) * d, vx:(Math.random() - .5) * 700, vy:(Math.random() - .5) * 700 }; });
-  const put = () => P.forEach((p, i) => { els[i].style.transform = `translate(${p.x + 106}px,${p.y + 106}px)`; });
-  const finish = () => {
-    if (!alive) return; const b = balls[pick]; els[pick].style.visibility = 'hidden';
-    bg.querySelector('.won').innerHTML = `<span class="ball" style="--c:${BALLC[b.rank]}">${short(b.name)}</span><div><b style="font-size:19px">${esc(b.name)}</b> 당첨! ☕<div class="muted small">${practice ? '연습이라 저장되지 않아요.' : '2등에게 커피를 사 주세요.'}</div></div>`;
+  const put = () => P.forEach((p, i) => { els[i].style.transform = `translate(${p.x + mid}px,${p.y + mid}px)`; });
+  let shown = 0;
+  const reveal = () => {
+    const k = picks[shown++], b = balls[k]; els[k].style.visibility = 'hidden';
+    const html = `<span class="ball" style="--c:${b.c}">${short(b.name)}</span>`;
+    if (one) won.innerHTML = html + `<div><b style="font-size:19px">${esc(b.name)}</b> 당첨! ${o.icon || '🎉'}<div class="muted small">${esc(o.done || '')}</div></div>`;
+    else {
+      if (shown === 1) won.innerHTML = '<div class="many"></div><div class="txt"></div>';
+      won.querySelector('.many').insertAdjacentHTML('beforeend', html);
+      won.querySelector('.txt').innerHTML = `<b>${picks.slice(0, shown).map(x => esc(balls[x].name)).join(', ')}</b>${shown === picks.length ? ` 당첨! 🎉<div class="muted small">${esc(o.done || '')}</div>` : ''}`;
+    }
   };
   put();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { while (shown < picks.length) reveal(); return; }
   const t0 = performance.now(); let prev = t0;
   requestAnimationFrame(function step(t){
     if (!alive) return; const dt = Math.min(.03, Math.max(0, (t - prev) / 1000)); prev = t;
@@ -561,8 +571,48 @@ function showDraw(balls, pick, title, practice){
         if (ny > .3) { p.vy = -420 - Math.random() * 380; p.vx += (Math.random() - .5) * 500; } }
       p.vx = Math.max(-800, Math.min(800, p.vx));
     }
-    put(); if (t - t0 < 3500) requestAnimationFrame(step); else finish();
+    put(); if (t - t0 > (one ? 3500 : 2500) + shown * 1100) reveal();
+    if (shown < picks.length) requestAnimationFrame(step);
   });
+}
+
+/* =========================================================
+   로또볼 뽑기 게임 (명예의 전당). 설정과 결과는 이 기기에만 저장
+   ========================================================= */
+const LC = ['#ffd24a','#63b3ff','#ff7b7b','#b9c2cf','#62d69a','#c79bff','#ff9f5a','#5fd6d6'];
+const LT = Object.assign({ mode:'name', cnt:{}, extra:[], k:1, max:45, kn:6, log:[] }, (() => { try { return JSON.parse(localStorage.getItem('sl_lotto')) || {}; } catch (e) { return {}; } })());
+const ltSave = () => { try { localStorage.setItem('sl_lotto', JSON.stringify(LT)); } catch (e) {} };
+const ltPeople = () => S.D.members.filter(m => !m.kicked).map(m => ({ key:m.id, name:m.name })).concat(LT.extra.map(n => ({ key:'x:' + n, name:n, extra:true })))
+  .map((p, i) => ({ ...p, n:LT.cnt[p.key] == null ? 1 : LT.cnt[p.key], c:LC[i % LC.length] }));
+function rnd(n){ const a = new Uint32Array(1), lim = Math.floor(4294967296 / n) * n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; }
+function lottoCard(){
+  const nameMode = LT.mode === 'name', ps = ltPeople(), total = ps.reduce((a, p) => a + p.n, 0), inn = ps.filter(p => p.n > 0).length;
+  const step = (k, label, v) => `<div class="between" style="margin-top:12px"><span>${label}</span><div class="row"><button class="btn sm" data-act="ltStep" data-k="${k}" data-v="-1" aria-label="${label} 줄이기">−</button><b class="num" style="min-width:34px;text-align:center">${v}</b><button class="btn sm" data-act="ltStep" data-k="${k}" data-v="1" aria-label="${label} 늘리기">+</button></div></div>`;
+  let h = `<div class="card" id="lotto"><div class="between"><h2>🎱 로또볼 뽑기</h2><span class="muted small">누구나 · 재미로</span></div>
+    <div class="seg" style="margin-top:10px"><button class="${nameMode ? 'on' : ''}" data-act="ltMode" data-v="name">이름 뽑기</button><button class="${nameMode ? '' : 'on'}" data-act="ltMode" data-v="num">번호 뽑기</button></div>`;
+  if (nameMode) {
+    h += `<div class="muted tiny" style="margin-top:10px">공이 많을수록 잘 뽑혀요. 0개면 빠져요.</div><div class="list">${ps.map(p => `<div class="item" style="padding:8px 2px"><i class="ball s" style="--c:${p.c}"></i><div class="grow"><div class="name ${p.n ? '' : 'faint'}">${esc(p.name)}</div><div class="tiny muted">${p.n ? (p.n / total * 100).toFixed(1) + '%' : '빠짐'}</div></div>
+      ${p.extra ? `<button class="btn ghost sm" data-act="ltDel" data-k="${esc(p.key)}">빼기</button>` : ''}<div class="row" style="gap:6px"><button class="btn sm" data-act="ltCnt" data-k="${esc(p.key)}" data-v="-1" aria-label="${esc(p.name)} 공 줄이기">−</button><b class="num" style="min-width:20px;text-align:center">${p.n}</b><button class="btn sm" data-act="ltCnt" data-k="${esc(p.key)}" data-v="1" aria-label="${esc(p.name)} 공 늘리기">+</button></div></div>`).join('')}</div>
+      <div class="row" style="margin-top:8px"><input class="inp" id="ltName" maxlength="12" placeholder="이름이나 메뉴 추가 (예: 치킨)" aria-label="추가할 이름"><button class="btn" data-act="ltAdd">추가</button></div>
+      ${step('k', '몇 명 뽑을까요?', LT.k)}`;
+    h += `<button class="btn primary block" style="margin-top:14px" data-act="ltDraw" ${inn < 2 || LT.k >= inn ? 'disabled' : ''}>뽑기</button>`;
+    if (inn < 2 || LT.k >= inn) h += `<div class="muted tiny" style="margin-top:6px">${inn < 2 ? '공이 있는 사람이 2명 이상이어야 해요.' : `뽑는 수는 참가하는 ${inn}명보다 적어야 해요.`}</div>`;
+  } else {
+    h += step('max', '1번부터 몇 번까지?', LT.max) + `<div class="chips" style="margin-top:8px">${[6,10,20,45].map(n => `<button class="chip ${LT.max === n ? 'on' : ''}" data-act="ltMax" data-v="${n}">1~${n}</button>`).join('')}</div>` + step('kn', '몇 개 뽑을까요?', LT.kn)
+      + `<button class="btn primary block" style="margin-top:14px" data-act="ltDraw">뽑기</button>`;
+  }
+  if (LT.log.length) h += `<div class="between" style="margin-top:16px"><b class="small">최근 결과 <span class="faint">(이 기기에만)</span></b><button class="btn ghost sm" data-act="ltClear">지우기</button></div><div class="list">${LT.log.map(x => `<div class="item small" style="padding:8px 2px"><div class="grow"><b>${esc(x.r)}</b></div><span class="faint tiny">${dt(x.t)}</span></div>`).join('')}</div>`;
+  return h + `</div>`;
+}
+function lottoDraw(){
+  let balls;
+  if (LT.mode === 'name') balls = ltPeople().flatMap(p => Array.from({ length:p.n }, () => ({ name:p.name, c:p.c, key:p.key })));
+  else balls = Array.from({ length:LT.max }, (_, i) => ({ name:String(i + 1), c:LC[Math.floor(i / 10) % LC.length], key:i }));
+  let pool = balls.map((b, i) => i); const picks = [];
+  for (let n = LT.mode === 'name' ? LT.k : LT.kn; n > 0 && pool.length; n--) { const x = pool[rnd(pool.length)]; picks.push(x); pool = pool.filter(i => balls[i].key !== balls[x].key); } // 같은 사람은 한 번만
+  LT.log = [{ t:new Date().toISOString(), r:picks.map(i => balls[i].name).join(', ') }, ...LT.log].slice(0, 5); ltSave();
+  showDraw(balls, picks, { title:'로또볼 뽑기', sub:`공 ${balls.length}개 중 ${picks.length}개를 뽑아요` });
+  setTimeout(render, LT.mode === 'name' && picks.length === 1 ? 3600 : 2600 + picks.length * 1100); // 공이 다 나온 뒤 결과 표시
 }
 function viewMember(id, season){
   const m = memberById(id); if (!m) return head('멤버') + `<div class="card empty">없는 멤버예요.</div>`;
@@ -643,7 +693,7 @@ function viewHall(){
     return `<div class="item"><div class="grow"><b>시즌 ${c.season}</b> <a class="small muted" href="#club/${c.season}">포트폴리오 보기</a><div class="tiny faint">${dday(c.confirmed_at)} 종료 · ${rs.length}명</div></div>
       <div class="right small">${f.map(r => `1등 <b>${esc(r.name)}</b> <span class="${cls(r.ret)}">${pct(r.ret)}</span>`).join('<br>')}${l.map(r => `<br>꼴등 <b>${esc(r.name)}</b> <span class="${cls(r.ret)}">${pct(r.ret)}</span>`).join('')}</div></div>`;
   }).join('') || '<div class="empty small">아직 끝난 시즌이 없어요.</div>'}</div></div>`;
-  return h;
+  return h + lottoCard();
 }
 
 /* =========================================================
@@ -948,10 +998,30 @@ document.addEventListener('click', async e => {
       toast(fin ? `시즌 ${a.no}이 끝났어요.` : `${r.round}회차를 확정했어요.`); await refresh(false);
       if (fin) location.hash = '#hall';
     }
+    else if (act === 'ltMode') { LT.mode = el.dataset.v; ltSave(); render(); }
+    else if (act === 'ltCnt') {
+      const p = ltPeople().find(x => x.key === el.dataset.k), v = +el.dataset.v;
+      if (v > 0 && ltPeople().reduce((a, x) => a + x.n, 0) >= 60) return toast('공은 모두 60개까지예요.');
+      LT.cnt[p.key] = Math.max(0, Math.min(20, p.n + v)); ltSave(); render();
+    }
+    else if (act === 'ltStep') {
+      const k = el.dataset.k, v = LT[k] + +el.dataset.v;
+      LT[k] = Math.max(k === 'max' ? 2 : 1, Math.min(k === 'max' ? 60 : k === 'k' ? 10 : Math.min(10, LT.max - 1), v)); LT.kn = Math.min(LT.kn, LT.max - 1); ltSave(); render();
+    }
+    else if (act === 'ltMax') { LT.max = +el.dataset.v; LT.kn = Math.min(LT.kn, LT.max - 1); ltSave(); render(); }
+    else if (act === 'ltAdd') {
+      const n = $('#ltName').value.trim(); if (!n) return toast('이름을 넣어 주세요.');
+      if (ltPeople().some(p => p.name === n)) return toast('이미 있는 이름이에요.');
+      if (ltPeople().reduce((a, x) => a + x.n, 0) >= 60) return toast('공은 모두 60개까지예요.');
+      LT.extra.push(n); delete LT.cnt['x:' + n]; ltSave(); render(); $('#ltName').focus({ preventScroll:true });
+    }
+    else if (act === 'ltDel') { LT.extra = LT.extra.filter(n => 'x:' + n !== el.dataset.k); delete LT.cnt[el.dataset.k]; ltSave(); render(); }
+    else if (act === 'ltClear') { LT.log = []; ltSave(); render(); }
+    else if (act === 'ltDraw') lottoDraw();
     else if (act === 'coffeeTry') {
       const last = S.D.confirms[S.D.confirms.length - 1], a = active(); const live = a ? E.standings(S.D, a.no, S.prices) : [];
       const balls = ballsOf(last ? last.results : live.length ? live : SAMPLE);
-      showDraw(balls, Math.floor(Math.random() * balls.length), '연습 추첨', true);
+      showDraw(balls.map(b => ({ ...b, c:BALLC[b.rank] })), [rnd(balls.length)], { title:'연습 추첨', sub:'2등에게 커피를 살 사람은?', icon:'☕', done:'연습이라 저장되지 않아요.' });
     }
     else if (act === 'coffeeReplay' || act === 'coffeeDraw') {
       const c = S.D.confirms.find(x => x.id == el.dataset.id); let d = coffeeOf(c.id);
@@ -961,7 +1031,7 @@ document.addEventListener('click', async e => {
         d = await rpc('sl_admin_coffee', { p_pw:S.admin, p_confirm:+c.id });
         refresh(false).catch(() => {});
       }
-      showDraw(d.balls.map(b => ({ ...b, name:memberById(b.member) ? nameOf(b.member) : b.name })), d.pick, title, false);
+      showDraw(d.balls.map(b => ({ name:memberById(b.member) ? nameOf(b.member) : b.name, c:BALLC[b.rank] })), [d.pick], { title, sub:'2등에게 커피를 살 사람은?', icon:'☕', done:'2등에게 커피를 사 주세요.' });
     }
     else if (act === 'rename') {
       const m = memberById(el.dataset.id);
@@ -985,6 +1055,8 @@ document.addEventListener('click', async e => {
   }
 });
 
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.id === 'ltName') { e.preventDefault(); $('[data-act=ltAdd]').click(); } });
+
 async function refresh(withPrices){
   await loadData(); if (withPrices) await loadPrices(false); render();
 }
@@ -1000,7 +1072,7 @@ async function boot(){
   render();
   if (S.me && S.me.id) rpc('sl_visit', { p_login:S.me.login }).catch(() => {});
   await loadPrices(false); render();
-  setInterval(async () => { if (document.hidden || TF) return; await loadPrices(false); if (!TF) render(); }, 180000);
+  setInterval(async () => { if (document.hidden || TF) return; await loadPrices(false); const f = document.activeElement; if (!TF && !(f && f.tagName === 'INPUT' && $('#app').contains(f))) render(); }, 180000);
 }
 boot();
 </script>
