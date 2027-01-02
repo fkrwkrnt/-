@@ -341,16 +341,16 @@ const signWon = x => (x>0?'+':'') + won(x);
 /* ---------- 전략 프리셋 (가정, 바꿀 수 있음) ---------- */
 const ASSETS = [
   { key:'kr',   name:'국내 주식', ret:7,   vol:20 },
-  { key:'us',   name:'해외 주식', ret:8,   vol:17 },
-  { key:'bond', name:'채권',      ret:3.5, vol:5 },
+  { key:'us',   name:'미국 주식 (S&P500)', ret:8, vol:17 },
+  { key:'qqq',  name:'미국 주식 (QQQ)', ret:9.5, vol:22 },
   { key:'cash', name:'예금·현금', ret:3,   vol:0.5 }
 ];
-const CORR = { 'kr|us':0.6, 'kr|bond':0.1, 'us|bond':0.1 };
+const CORR = { 'kr|us':0.6, 'kr|qqq':0.55, 'us|qqq':0.92 };
 const corr = (a,b) => a===b ? 1 : (CORR[a+'|'+b] ?? CORR[b+'|'+a] ?? 0);
 const PRESETS = {
-  aggr: { name:'공격형', w:{kr:20, us:70, bond:10, cash:0},  d:'주식 90% · 오래 묻어 둘 돈' },
-  bal:  { name:'균형형', w:{kr:20, us:40, bond:30, cash:10}, d:'주식 60% · 흔들림과 수익의 균형' },
-  safe: { name:'안정형', w:{kr:10, us:20, bond:40, cash:30}, d:'주식 30% · 몇 년 안에 쓸 돈' }
+  aggr: { name:'공격형', w:{kr:10, us:50, qqq:30, cash:10}, d:'주식 90% · 오래 묻어 둘 돈' },
+  bal:  { name:'균형형', w:{kr:10, us:35, qqq:15, cash:40}, d:'주식 60% · 흔들림과 수익의 균형' },
+  safe: { name:'안정형', w:{kr:5, us:20, qqq:5, cash:70}, d:'주식 30% · 몇 년 안에 쓸 돈' }
 };
 
 /* ---------- 입력 정의 ---------- */
@@ -441,7 +441,10 @@ const ORDER = ['home','loan','refi','invest','prepay','house'];
 
 /* ---------- 상태 ---------- */
 const KEY = 'money_v1';
-const S = (() => { let s; try{ s = JSON.parse(localStorage.getItem(KEY)); }catch(e){} s = s || {}; s.v = s.v || {}; s.assets = s.assets || {}; return s; })();
+const S = (() => { let s; try{ s = JSON.parse(localStorage.getItem(KEY)); }catch(e){} s = s || {}; s.v = s.v || {}; s.assets = s.assets || {};
+  // 예전 '채권' 칸은 QQQ로 바뀜: 직접 배분 비중은 옮기고, 채권 수익률 가정은 버려요
+  delete s.assets.bond; for(const v of Object.values(s.v)) if(v && v.w && 'bond' in v.w){ v.w.qqq = v.w.bond; delete v.w.bond; }
+  return s; })();
 S.tab = ORDER.includes(location.hash.slice(1)) ? location.hash.slice(1) : (S.tab || 'home');
 const save = () => { try{ localStorage.setItem(KEY, JSON.stringify({tab:S.tab, v:S.v, assets:S.assets})); }catch(e){} };
 function vals(tab){
@@ -601,7 +604,7 @@ function outInvest(v){
     const x = F.simulate({ret:pp.ret, vol:pp.vol, years, initial:v.initial*MAN, monthly:v.monthly*MAN, growth:v.growth/100, sims:800, seed:7, inflation:infl});
     return `<tr class="${v.preset===k?'hl':''}"><td>${pr.name}</td><td>${won(after(x.p50))}</td><td>${won(after(x.p10))}</td><td class="down">${pct(x.mddMed*100,0)}</td></tr>`; }).join('')}</table>
     <p class="mini" style="margin-top:6px">주식 비중이 클수록 보통 결과는 커지지만, 중간에 크게 떨어지는 걸 견뎌야 해요. <b>떨어질 때 팔지 않을 수 있는 비중</b>이 나에게 맞는 전략이에요.</p></div>`;
-  h += `<div class="note"><b>계산 방법</b> · 자산별 기대 수익·변동성·상관관계로 포트폴리오를 만들고, 매달 무작위 수익률로 2,000번 굴려 봤어요(매달 비중 재조정 가정). 수수료·환율·세금 제도는 단순화했어요. 실제 과거 수익률 그대로가 아니에요.</div>`;
+  h += `<div class="note"><b>계산 방법</b> · 자산별 기대 수익·변동성·상관관계로 포트폴리오를 만들고, 매달 무작위 수익률로 2,000번 굴려 봤어요(매달 비중 재조정 가정). 수수료·환율·세금 제도는 단순화했어요. S&P500과 QQQ는 겹치는 종목이 많아 거의 같이 움직인다고 봤어요(상관관계 0.92). 실제 과거 수익률 그대로가 아니에요.</div>`;
   return h;
 }
 
